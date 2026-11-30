@@ -1,0 +1,115 @@
+﻿@model UrunSatisPortali.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Yönetici Paneli";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Ürün Satış Portalı — Yönetim Paneli</h2>
+        <div>
+            <a asp-controller="Categories" asp-action="Index" class="btn btn-primary me-2">Kategorileri Yönet</a>
+            <a asp-action="CreateProduct" class="btn btn-success">+ Yeni Ürün Ekle</a>
+            <a asp-controller="Account" asp-action="Logout" class="btn btn-outline-danger ms-2">Çıkış Yap</a>
+        </div>
+    </div>
+
+    <div class="row mb-4 text-center">
+        <div class="col-md-4">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">Toplam Kategori</h6>
+                    <h3>@Model.CategoryCount</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">Toplam Ürün</h6>
+                    <h3>@Model.ProductCount</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-warning shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-muted">Toplam Sipariş</h6>
+                    <h3>@Model.OrderCount</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Ürün Yönetimi (AJAX Durum Güncelleme & CRUD)</strong>
+        </div>
+        <div class="card-body">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ürün Adı</th>
+                        <th>Kategori</th>
+                        <th>Fiyat</th>
+                        <th>Stok</th>
+                        <th>Durum</th>
+                        <th style="width: 280px;">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Products)
+                    {
+                        <tr>
+                            <td>@item.Name</td>
+                            <td>@item.Category?.CategoryName</td>
+                            <td>@item.Price.ToString("N2") ₺</td>
+                            <td>@item.Stock</td>
+                            <td>
+                                <span id="status-badge-@item.Id" class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
+                                    @(item.IsActive ? "Aktif" : "Pasif")
+                                </span>
+                            </td>
+                            <td>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-info toggle-status-btn"
+                                        data-id="@item.Id">
+                                    Durum (AJAX)
+                                </button>
+                                <a asp-action="EditProduct" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Düzenle</a>
+                                <form asp-action="DeleteProduct" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bu ürünü silmek istediğinize emin misiniz?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll(".toggle-status-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const id = this.getAttribute("data-id");
+
+                fetch("/Admin/ToggleProductStatus?id=" + id, {
+                    method: "POST"
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const badge = document.getElementById("status-badge-" + id);
+                        badge.textContent = data.statusText;
+                        badge.className = data.isActive ? "badge bg-success" : "badge bg-secondary";
+                    } else {
+                        alert(data.message);
+                    }
+                });
+            });
+        });
+    </script>
+}
