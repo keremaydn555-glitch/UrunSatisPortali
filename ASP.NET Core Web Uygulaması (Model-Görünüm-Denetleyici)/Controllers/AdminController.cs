@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using UrunSatisPortali.Models;
 using UrunSatisPortali.Repositories;
 using UrunSatisPortali.ViewModels;
@@ -23,6 +24,7 @@ namespace UrunSatisPortali.Controllers
             _orderRepo = orderRepo;
         }
 
+        // Yönetim Paneli Ana Sayfa (Dashboard)
         public IActionResult Index()
         {
             var model = new AdminDashboardViewModel
@@ -30,60 +32,55 @@ namespace UrunSatisPortali.Controllers
                 CategoryCount = _categoryRepo.GetAll().Count,
                 ProductCount = _productRepo.GetAll().Count,
                 OrderCount = _orderRepo.GetAll().Count,
-                Products = _productRepo
-                    .GetAll(p => p.Category!)
-                    .OrderByDescending(p => p.Id)
-                    .ToList()
+                Products = _productRepo.GetAll(p => p.Category!)
             };
 
             return View(model);
         }
 
+        // Yeni Ürün Ekleme Sayfası (GET)
         [HttpGet]
         public IActionResult CreateProduct()
         {
-            ViewBag.Categories = _categoryRepo.GetAll();
+            ViewBag.Categories = new SelectList(_categoryRepo.GetAll(), "Id", "CategoryName");
             return View();
         }
 
+        // Yeni Ürün Kaydetme İşlemi (POST)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult CreateProduct(Product product)
         {
             if (ModelState.IsValid)
             {
-                product.CreatedDate = DateTime.Now;
                 _productRepo.Add(product);
                 _productRepo.Save();
                 return RedirectToAction(nameof(Index));
             }
 
-            ViewBag.Categories = _categoryRepo.GetAll();
+            ViewBag.Categories = new SelectList(_categoryRepo.GetAll(), "Id", "CategoryName", product.CategoryId);
             return View(product);
         }
 
+        // Ürün Düzenleme Sayfası (GET)
         [HttpGet]
         public IActionResult EditProduct(int id)
         {
             var product = _productRepo.GetById(id);
             if (product == null)
             {
-                return NotFound();
+                return RedirectToAction(nameof(Index));
             }
 
-            ViewBag.Categories = _categoryRepo.GetAll();
+            ViewBag.Categories = new SelectList(_categoryRepo.GetAll(), "Id", "CategoryName", product.CategoryId);
             return View(product);
         }
 
+        // Ürün Güncelleme İşlemi (POST)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult EditProduct(int id, Product product)
+        public IActionResult EditProduct(Product product)
         {
-            if (id != product.Id)
-            {
-                return NotFound();
-            }
-
             if (ModelState.IsValid)
             {
                 _productRepo.Update(product);
@@ -91,19 +88,26 @@ namespace UrunSatisPortali.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            ViewBag.Categories = _categoryRepo.GetAll();
+            ViewBag.Categories = new SelectList(_categoryRepo.GetAll(), "Id", "CategoryName", product.CategoryId);
             return View(product);
         }
 
+        // Ürün Silme İşlemi (POST)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public IActionResult DeleteProduct(int id)
         {
-            _productRepo.Delete(id);
-            _productRepo.Save();
+            var product = _productRepo.GetById(id);
+            if (product != null)
+            {
+                _productRepo.Delete(id);
+                _productRepo.Save();
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
+        // AJAX ile Sayfa Yenilemeden Aktif/Pasif Durum Değiştirme
         [HttpPost]
         public IActionResult ToggleProductStatus(int id)
         {
