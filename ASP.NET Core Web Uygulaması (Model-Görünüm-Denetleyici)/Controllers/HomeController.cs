@@ -1,25 +1,40 @@
-using ASP.NET_Core_Web_Uygulaması__Model_Görünüm_Denetleyici_.Models;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics;
+using Microsoft.EntityFrameworkCore;
+using UrunSatisPortali.Models;
 
-namespace ASP.NET_Core_Web_Uygulaması__Model_Görünüm_Denetleyici_.Controllers
+namespace UrunSatisPortali.Controllers
 {
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly AppDbContext _context;
+
+        public HomeController(AppDbContext context)
         {
-            return View();
+            _context = context;
         }
 
-        public IActionResult Privacy()
+        public async Task<IActionResult> Index(int? categoryId, string? search)
         {
-            return View();
-        }
+            ViewBag.Categories = await _context.Categories.Where(c => c.IsActive).ToListAsync();
+            ViewBag.SelectedCategory = categoryId;
+            ViewBag.SearchTerm = search;
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            var query = _context.Products
+                .Include(p => p.Category)
+                .Where(p => p.IsActive && p.Category != null && p.Category.IsActive);
+
+            if (categoryId.HasValue && categoryId.Value > 0)
+            {
+                query = query.Where(p => p.CategoryId == categoryId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query = query.Where(p => p.Name.Contains(search) || (p.Description != null && p.Description.Contains(search)));
+            }
+
+            var products = await query.OrderByDescending(p => p.Id).ToListAsync();
+            return View(products);
         }
     }
 }

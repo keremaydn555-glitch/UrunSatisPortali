@@ -15,7 +15,9 @@
 
         <div class="mb-3">
             <label asp-for="CategoryId" class="form-label">Kategori</label>
-            <select asp-for="CategoryId" class="form-select" asp-items="@(new SelectList(ViewBag.Categories, "Id", "CategoryName"))"></select>
+            <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories">
+                <option value="">-- Kategori Seçiniz --</option>
+            </select>
         </div>
 
         <div class="mb-3">

@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-
+//DB CONTEXT
 namespace UrunSatisPortali.Models
 {
     public class AppDbContext : DbContext

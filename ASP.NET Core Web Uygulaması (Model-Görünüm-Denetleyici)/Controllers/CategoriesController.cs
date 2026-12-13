@@ -122,5 +122,27 @@ namespace UrunSatisPortali.Controllers
             }
             return RedirectToAction(nameof(Index));
         }
+
+        // SORU 1 (AJAX BACKEND): Sayfa F5 atılmadan arka planda kategorinin Aktif/Pasif durumunu güncelleyip JSON döndürür
+        [HttpPost]
+        public IActionResult ToggleStatus(int id)
+        {
+            var category = _categoryRepo.GetById(id);
+            if (category == null)
+            {
+                return Json(new { success = false, message = "Kategori bulunamadı." });
+            }
+
+            category.IsActive = !category.IsActive;
+            _categoryRepo.Update(category);
+            _categoryRepo.Save();
+
+            return Json(new
+            {
+                success = true,
+                isActive = category.IsActive,
+                statusText = category.IsActive ? "Aktif" : "Pasif"
+            });
+        }
     }
 }

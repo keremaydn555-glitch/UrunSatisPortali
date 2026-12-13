@@ -1,10 +1,12 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 using UrunSatisPortali.Models;
 using UrunSatisPortali.Repositories;
 using UrunSatisPortali.ViewModels;
 
+//COOKİ
 namespace UrunSatisPortali.Controllers
 {
     [Authorize(Roles = "Admin")]
@@ -13,26 +15,41 @@ namespace UrunSatisPortali.Controllers
         private readonly IRepository<Product> _productRepo;
         private readonly IRepository<Category> _categoryRepo;
         private readonly IRepository<Order> _orderRepo;
+        private readonly AppDbContext _context;
 
         public AdminController(
             IRepository<Product> productRepo,
             IRepository<Category> categoryRepo,
-            IRepository<Order> orderRepo)
+            IRepository<Order> orderRepo,
+            AppDbContext context)
         {
             _productRepo = productRepo;
             _categoryRepo = categoryRepo;
             _orderRepo = orderRepo;
+            _context = context;
         }
 
-        // Yönetim Paneli Ana Sayfa (Dashboard)
+        // Yönetim Paneli Ana Sayfa (Dashboard,CONTROLLER MAPPİNG)
         public IActionResult Index()
         {
+            var orders = _context.Orders
+                .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Product)
+                .OrderByDescending(o => o.OrderDate)
+                .ToList();
+
+            var now = DateTime.Now;
+
             var model = new AdminDashboardViewModel
             {
                 CategoryCount = _categoryRepo.GetAll().Count,
                 ProductCount = _productRepo.GetAll().Count,
-                OrderCount = _orderRepo.GetAll().Count,
-                Products = _productRepo.GetAll(p => p.Category!)
+                OrderCount = orders.Count,
+                MonthlySales = orders
+                    .Where(o => o.OrderDate.Month == now.Month && o.OrderDate.Year == now.Year)
+                    .Sum(o => o.TotalAmount),
+                Products = _productRepo.GetAll().ToList(),
+                Orders = orders
             };
 
             return View(model);

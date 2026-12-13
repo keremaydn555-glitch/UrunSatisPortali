@@ -5,6 +5,7 @@ using UrunSatisPortali.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// DB CONTEXT / LIVE CONTEXT (VERİTABANI BAĞLAMI)
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -12,6 +13,8 @@ builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddSession(); // Sepet (Cart) verilerini oturumda tutmak için eklendi
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -21,6 +24,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 var app = builder.Build();
 
+// MİGRATİON (ŞEMA AKTARIMI)
 // Veritabanını ve ilk Admin hesabını otomatik oluşturur
 using (var scope = app.Services.CreateScope())
 {
@@ -49,6 +53,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseSession(); // Sepet (Cart) aktif edildi (UseRouting'den sonra olmalı)
 app.UseAuthentication();
 app.UseAuthorization();
 
