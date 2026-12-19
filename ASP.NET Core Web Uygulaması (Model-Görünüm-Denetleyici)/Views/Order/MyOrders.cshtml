@@ -1,0 +1,70 @@
+@model IEnumerable<UrunSatisPortali.Models.Order>
+@{
+    ViewData["Title"] = "Siparişlerim";
+}
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-0"><i class="bi bi-box-seam text-primary me-2"></i>Siparişlerim</h3>
+            <small class="text-muted">Durum değişiklikleri SignalR ile sayfa yenilenmeden canlı güncellenir</small>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm">Yeni Alışveriş</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 text-center py-5">
+            <div class="card-body">
+                <i class="bi bi-receipt display-4 text-muted mb-3 d-block"></i>
+                <h5>Henüz verilmiş bir siparişiniz bulunmuyor</h5>
+                <p class="text-muted small">Mağazadaki fırsat ürünlerini sepetinize ekleyerek ilk siparişinizi oluşturabilirsiniz.</p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Mağazayı Keşfet</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3">
+            @foreach (var order in Model)
+            {
+                var badgeClass = order.Status switch
+                {
+                    "Teslim Edildi" => "bg-success",
+                    "Kargoya Verildi" => "bg-info text-dark",
+                    "Hazırlanıyor" => "bg-primary",
+                    "İptal Edildi" => "bg-danger",
+                    _ => "bg-warning text-dark"
+                };
+
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 border-bottom">
+                            <div>
+                                <div class="fw-bold font-monospace text-primary fs-5">@order.OrderNumber</div>
+                                <small class="text-muted">@order.OrderDate.ToString("dd MMMM yyyy HH:mm") • @order.PaymentMethod</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-3">
+                                <span id="live-order-status-@order.Id" class="badge fs-6 @badgeClass">@order.Status</span>
+                                <span class="fw-bold fs-5 text-success">@order.TotalAmount.ToString("C2")</span>
+                                <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-sm btn-dark px-3">
+                                    Detay & Canlı Takip
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 small text-secondary">
+                            @foreach (var item in order.OrderItems)
+                            {
+                                <span class="badge bg-light text-dark border me-2 mb-1 p-2">
+                                    @(string.IsNullOrEmpty(item.ProductName) ? item.Product?.Name : item.ProductName)
+                                    <strong>× @item.Quantity</strong>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

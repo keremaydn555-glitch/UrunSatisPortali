@@ -1,0 +1,392 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Yönetim Paneli | Ürün Satış Portalı</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <div class="admin-wrapper d-flex">
+        <!-- SOL YÖNETİM KENAR ÇUBUĞU (SIDEBAR) -->
+        <aside class="admin-sidebar d-flex flex-column flex-shrink-0 text-white">
+            <div class="admin-brand d-flex align-items-center justify-content-between px-3 py-3 border-bottom border-secondary border-opacity-25">
+                <a asp-controller="Admin" asp-action="Index" class="d-flex align-items-center text-white text-decoration-none gap-2">
+                    <span class="admin-brand-icon bg-warning text-dark rounded-3 d-inline-flex align-items-center justify-content-center">
+                        <i class="bi bi-bag-check-fill fs-5"></i>
+                    </span>
+                    <div>
+                        <div class="fw-bold lh-1">Satış Portalı</div>
+                        <small class="text-white-50" style="font-size: 0.72rem;">YÖNETİM PANELİ</small>
+                    </div>
+                </a>
+            </div>
+
+            <div class="px-3 py-3 flex-grow-1 overflow-auto">
+                <div class="admin-nav-section">GENEL BAKIŞ</div>
+                <ul class="nav nav-pills flex-column gap-1 mb-3">
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="Index"
+                           class="nav-link admin-nav-link @(currentController == "Admin" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-speedometer2"></i> Dashboard & Canlı Akış
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="admin-nav-section">KATALOG & KAMPANYA</div>
+                <ul class="nav nav-pills flex-column gap-1 mb-3">
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="Products"
+                           class="nav-link admin-nav-link @(currentController == "Admin" && (currentAction == "Products" || currentAction == "EditProduct") ? "active" : "")">
+                            <i class="bi bi-box-seam"></i> Ürün Yönetimi
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="CreateProduct"
+                           class="nav-link admin-nav-link @(currentController == "Admin" && currentAction == "CreateProduct" ? "active" : "")">
+                            <i class="bi bi-plus-circle"></i> Yeni Ürün Ekle
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Categories" asp-action="Index"
+                           class="nav-link admin-nav-link @(currentController == "Categories" ? "active" : "")">
+                            <i class="bi bi-tags"></i> Kategori Yönetimi
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="Coupons"
+                           class="nav-link admin-nav-link @(currentController == "Admin" && currentAction == "Coupons" ? "active" : "")">
+                            <i class="bi bi-ticket-perforated"></i> İndirim Kuponları
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="admin-nav-section">SATIŞ & MÜŞTERİ</div>
+                <ul class="nav nav-pills flex-column gap-1 mb-3">
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="Orders"
+                           class="nav-link admin-nav-link @(currentController == "Admin" && (currentAction == "Orders" || currentAction == "OrderDetail") ? "active" : "")">
+                            <i class="bi bi-receipt"></i> Sipariş Yönetimi
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a asp-controller="Admin" asp-action="Reviews"
+                           class="nav-link admin-nav-link @(currentController == "Admin" && currentAction == "Reviews" ? "active" : "")">
+                            <i class="bi bi-star-half"></i> Ürün Yorumları
+                        </a>
+                    </li>
+                </ul>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="admin-nav-section">ASP.NET IDENTITY & YETKİ</div>
+                    <ul class="nav nav-pills flex-column gap-1 mb-3">
+                        <li class="nav-item">
+                            <a asp-controller="Role" asp-action="Users"
+                               class="nav-link admin-nav-link @(currentController == "Role" && (currentAction == "Users" || currentAction == "AssignRole") ? "active" : "")">
+                                <i class="bi bi-people"></i> Üyeler & Rol Atama
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a asp-controller="Role" asp-action="Index"
+                               class="nav-link admin-nav-link @(currentController == "Role" && currentAction == "Index" ? "active" : "")">
+                                <i class="bi bi-shield-lock"></i> Rol (Yetki) Yönetimi
+                            </a>
+                        </li>
+                    </ul>
+                }
+            </div>
+
+            <div class="p-3 border-top border-secondary border-opacity-25">
+                <a asp-controller="Home" asp-action="Index" target="_blank" class="btn btn-outline-warning btn-sm w-100 mb-2">
+                    <i class="bi bi-shop me-1"></i> Mağaza Vitrinini Aç
+                </a>
+                <div class="d-flex align-items-center justify-content-between small text-white-50 mt-1">
+                    <span class="text-truncate" title="@User.Identity?.Name">
+                        <i class="bi bi-person-check text-success me-1"></i>@User.Identity?.Name
+                    </span>
+                    <a asp-controller="Account" asp-action="Logout" class="text-danger text-decoration-none fw-semibold">
+                        <i class="bi bi-box-arrow-right"></i> Çıkış
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- SAĞ ANA İÇERİK ALANI -->
+        <div class="admin-main flex-grow-1 d-flex flex-column min-vh-100">
+            <!-- ÜST BİLGİ VE SIGNALR CANLI BİLDİRİM BARI -->
+            <header class="admin-topbar bg-white border-bottom px-4 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2 sticky-top shadow-xs">
+                <div class="d-flex align-items-center gap-3">
+                    <h5 class="mb-0 fw-bold text-dark">@ViewData["Title"]</h5>
+                    <span id="signalrStatusBadge" class="badge rounded-pill bg-secondary-subtle text-secondary border px-3 py-1">
+                        <span class="signalr-dot me-1"></span> SignalR Bağlanıyor...
+                    </span>
+                    <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-1">
+                        <i class="bi bi-broadcast me-1"></i> Canlı Oturum: <strong id="liveActiveUsers">1</strong>
+                    </span>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#announcementModal">
+                        <i class="bi bi-megaphone me-1"></i> Canlı Duyuru Gönder
+                    </button>
+
+                    <!-- SignalR Bildirim Zili -->
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-dark position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="signalrBellBtn">
+                            <i class="bi bi-bell-fill"></i> Canlı Bildirimler
+                            <span id="signalrCountBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0" style="width: 360px;">
+                            <div class="p-3 bg-dark text-white d-flex justify-content-between align-items-center rounded-top">
+                                <span class="fw-bold"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> SignalR Canlı Akış</span>
+                                <button type="button" class="btn btn-xs btn-warning py-0 px-2 fw-semibold" onclick="sendSignalRTest()">Test Et</button>
+                            </div>
+                            <div id="signalrNotificationList" class="list-group list-group-flush" style="max-height: 320px; overflow-y: auto;">
+                                <div class="p-3 text-center text-muted small" id="emptySignalrMsg">
+                                    Henüz yeni canlı bildirim yok. Mağazadan sipariş verildiğinde veya üye olunduğunda anında burada görünür.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- SAYFA İÇERİĞİ -->
+            <main class="p-4 flex-grow-1">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Info"] != null)
+                {
+                    <div class="alert alert-info alert-dismissible fade show shadow-sm border-0" role="alert">
+                        <i class="bi bi-info-circle-fill me-2"></i>@TempData["Info"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+
+            <footer class="bg-white border-top py-2 px-4 text-muted small d-flex justify-content-between">
+                <span>&copy; 2026 Ürün Satış Portalı — Yönetim Kontrol Paneli</span>
+                <span>ASP.NET Core MVC • Identity • Repository • AJAX • SignalR</span>
+            </footer>
+        </div>
+    </div>
+
+    <!-- MAĞAZAYA CANLI SIGNALR DUYURU GÖNDERME MODALI -->
+    <div class="modal fade" id="announcementModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title"><i class="bi bi-megaphone-fill text-warning me-2"></i>Mağazaya Canlı SignalR Duyurusu</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Bu mesaj, şu anda mağaza vitrininde bulunan tüm ziyaretçilerin ekranında sayfa yenilenmeden anlık olarak gösterilir.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Başlık</label>
+                        <input type="text" id="annTitle" class="form-control" value="Flaş İndirim Duyurusu!" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Duyuru Mesajı</label>
+                        <textarea id="annMessage" class="form-control" rows="3">FINAL20 kupon koduyla 2.000 ₺ üzeri tüm alışverişlerde anında %20 indirim başladı!</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                    <button type="button" class="btn btn-warning fw-bold" onclick="broadcastAnnouncement()">
+                        <i class="bi bi-send-fill me-1"></i> Anında Yayınla
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CANLI SIGNALR TOAST KONTEYNERİ -->
+    <div id="adminToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
+    <script>
+        let signalrNotifCount = 0;
+
+        const adminHubConnection = new signalR.HubConnectionBuilder()
+            .withUrl("/orderHub")
+            .withAutomaticReconnect()
+            .build();
+
+        function updateConnectionBadge(connected) {
+            const badge = document.getElementById("signalrStatusBadge");
+            if (!badge) return;
+            if (connected) {
+                badge.className = "badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-1";
+                badge.innerHTML = '<span class="signalr-dot online me-1"></span> SignalR Canlı Bağlantı Aktif';
+            } else {
+                badge.className = "badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-3 py-1";
+                badge.innerHTML = '<span class="signalr-dot me-1"></span> Bağlantı Kesildi';
+            }
+        }
+
+        function pushAdminNotification(iconClass, badgeColor, title, message, timeText) {
+            signalrNotifCount++;
+            const countBadge = document.getElementById("signalrCountBadge");
+            if (countBadge) {
+                countBadge.textContent = signalrNotifCount;
+                countBadge.classList.remove("d-none");
+            }
+
+            const emptyMsg = document.getElementById("emptySignalrMsg");
+            if (emptyMsg) emptyMsg.remove();
+
+            const list = document.getElementById("signalrNotificationList");
+            if (list) {
+                const item = document.createElement("div");
+                item.className = "list-group-item list-group-item-action py-2 px-3";
+                item.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold small text-${badgeColor}"><i class="bi ${iconClass} me-1"></i>${title}</span>
+                        <small class="text-muted" style="font-size:0.72rem;">${timeText}</small>
+                    </div>
+                    <div class="small text-dark">${message}</div>`;
+                list.prepend(item);
+            }
+
+            // Dashboard sayfasında canlı akış kutusu varsa oraya da ekle
+            const stream = document.getElementById("liveActivityStream");
+            if (stream) {
+                const placeholder = document.getElementById("streamPlaceholder");
+                if (placeholder) placeholder.remove();
+                const row = document.createElement("div");
+                row.className = `alert alert-${badgeColor} py-2 px-3 mb-2 border-0 shadow-xs d-flex justify-content-between align-items-center`;
+                row.innerHTML = `<div><i class="bi ${iconClass} me-2"></i><strong>${title}:</strong> ${message}</div><small class="text-muted ms-2">${timeText}</small>`;
+                stream.prepend(row);
+            }
+
+            showAdminToast(title, message, badgeColor);
+        }
+
+        function showAdminToast(title, message, color = "success") {
+            const container = document.getElementById("adminToastContainer");
+            if (!container) return;
+            const toastEl = document.createElement("div");
+            toastEl.className = `toast align-items-center text-bg-${color} border-0 show shadow-lg mb-2`;
+            toastEl.setAttribute("role", "alert");
+            toastEl.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <div class="fw-bold">${title}</div>
+                        <div class="small">${message}</div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.closest('.toast').remove()"></button>
+                </div>`;
+            container.appendChild(toastEl);
+            setTimeout(() => toastEl.remove(), 6500);
+        }
+
+        // 1. Aktif Ziyaretçi Sayısı Güncellemesi
+        adminHubConnection.on("ReceiveActiveUserCount", function (count) {
+            const el = document.getElementById("liveActiveUsers");
+            if (el) el.textContent = count;
+        });
+
+        // 2. Yeni Sipariş Geldiğinde Canlı Bildirim + Dashboard Tablo ve Sayaç Güncellemesi
+        adminHubConnection.on("ReceiveNewOrder", function (order) {
+            pushAdminNotification(
+                "bi-cart-check-fill",
+                "success",
+                `Yeni Sipariş! (${order.orderNumber})`,
+                `${order.customerName} — ${order.itemsSummary} — <strong>${order.totalFormatted}</strong>`,
+                order.orderDate
+            );
+
+            // Dashboard sayaçlarını F5 atmadan artır
+            const orderCountEl = document.getElementById("kpiOrderCount");
+            if (orderCountEl) {
+                orderCountEl.textContent = (parseInt(orderCountEl.textContent || "0") + 1).toString();
+            }
+
+            const pendingCountEl = document.getElementById("kpiPendingCount");
+            if (pendingCountEl) {
+                pendingCountEl.textContent = (parseInt(pendingCountEl.textContent || "0") + 1).toString();
+            }
+
+            // Dashboard Son Siparişler tablosuna yeni satırı canlı ekle
+            const tbody = document.getElementById("dashboardOrdersBody");
+            if (tbody) {
+                const tr = document.createElement("tr");
+                tr.className = "table-success";
+                tr.innerHTML = `
+                    <td class="fw-bold"><a href="/Admin/OrderDetail/${order.orderId}" class="text-decoration-none">${order.orderNumber}</a> <span class="badge bg-danger">YENİ</span></td>
+                    <td>${order.customerName} <div class="small text-muted">${order.city || ''}</div></td>
+                    <td class="small">${order.itemsSummary}</td>
+                    <td class="small">${order.orderDate}</td>
+                    <td class="fw-bold text-success">${order.totalFormatted}</td>
+                    <td><span class="badge bg-warning text-dark">${order.status}</span></td>`;
+                tbody.prepend(tr);
+            }
+        });
+
+        // 3. Yeni Üye, Yorum, Stok veya Test Aktiviteleri
+        adminHubConnection.on("ReceiveAdminActivity", function (act) {
+            let icon = "bi-lightning-fill";
+            let color = "primary";
+            if (act.type === "user") { icon = "bi-person-plus-fill"; color = "info"; }
+            else if (act.type === "review") { icon = "bi-star-fill"; color = "warning"; }
+            else if (act.type === "stock") { icon = "bi-exclamation-octagon-fill"; color = "danger"; }
+
+            pushAdminNotification(icon, color, act.title, act.message, act.time);
+
+            if (act.type === "user") {
+                const userCountEl = document.getElementById("kpiUserCount");
+                if (userCountEl) userCountEl.textContent = (parseInt(userCountEl.textContent || "0") + 1).toString();
+            }
+        });
+
+        adminHubConnection.onreconnected(() => updateConnectionBadge(true));
+        adminHubConnection.onclose(() => updateConnectionBadge(false));
+
+        adminHubConnection.start()
+            .then(() => updateConnectionBadge(true))
+            .catch(() => updateConnectionBadge(false));
+
+        function sendSignalRTest() {
+            adminHubConnection.invoke("TriggerTestNotification")
+                .catch(err => console.error(err));
+        }
+
+        function broadcastAnnouncement() {
+            const title = document.getElementById("annTitle").value;
+            const msg = document.getElementById("annMessage").value;
+            adminHubConnection.invoke("SendStoreAnnouncement", title, msg)
+                .then(() => {
+                    const modalEl = document.getElementById("announcementModal");
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    if (modal) modal.hide();
+                    showAdminToast("Canlı Duyuru Yayınlandı", "Tüm aktif mağaza ekranlarına iletildi.", "primary");
+                })
+                .catch(err => console.error(err));
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

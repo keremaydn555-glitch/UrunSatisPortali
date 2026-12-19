@@ -1,0 +1,114 @@
+@model UrunSatisPortali.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Hesabım & Profil Bilgilerim";
+}
+
+<div class="container">
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+                <div class="mx-auto bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mb-3" style="width:72px;height:72px;font-size:1.8rem;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <h5 class="fw-bold mb-1">@Model.FullName</h5>
+                <p class="text-muted small mb-2">@Model.Email</p>
+                <div class="mb-3">
+                    @foreach (var role in Model.Roles)
+                    {
+                        <span class="badge bg-dark me-1">@role</span>
+                    }
+                </div>
+
+                <div class="row g-2 text-center border-top pt-3">
+                    <div class="col-4">
+                        <div class="fw-bold fs-5 text-primary">@Model.OrderCount</div>
+                        <small class="text-muted">Sipariş</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold fs-5 text-danger">@Model.FavoriteCount</div>
+                        <small class="text-muted">Favori</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold fs-5 text-warning">@Model.ReviewCount</div>
+                        <small class="text-muted">Yorum</small>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 mt-4">
+                    <a asp-controller="Order" asp-action="MyOrders" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-box-seam me-1"></i> Siparişlerimi Gör
+                    </a>
+                    <a asp-controller="Favorite" asp-action="Index" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-heart me-1"></i> Favori Ürünlerim
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 fw-bold">
+                    <i class="bi bi-person-gear text-primary me-2"></i>Kişisel Bilgiler & Şifre Güncelleme
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Profile" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label fw-semibold"></label>
+                                <input asp-for="FullName" class="form-control" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">E-posta Adresi</label>
+                                <input value="@Model.Email" class="form-control bg-light" disabled />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label fw-semibold"></label>
+                                <input asp-for="PhoneNumber" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="City" class="form-label fw-semibold"></label>
+                                <input asp-for="City" class="form-control" />
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Address" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+                        <h6 class="fw-bold mb-3"><i class="bi bi-key me-1"></i>Şifre Değiştir (İsteğe Bağlı)</h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Mevcut Şifre</label>
+                                <input asp-for="CurrentPassword" class="form-control" />
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="NewPassword" class="form-label small fw-semibold"></label>
+                                <input asp-for="NewPassword" class="form-control" />
+                                <span asp-validation-for="NewPassword" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="ConfirmNewPassword" class="form-label small fw-semibold"></label>
+                                <input asp-for="ConfirmNewPassword" class="form-control" />
+                                <span asp-validation-for="ConfirmNewPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="text-end mt-4">
+                            <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                                <i class="bi bi-check2 me-1"></i> Bilgilerimi Güncelle
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,151 +1,275 @@
 ﻿@model UrunSatisPortali.ViewModels.AdminDashboardViewModel
 @{
-    ViewData["Title"] = "Yönetim Paneli";
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Yönetim Paneli (Dashboard)";
+    var maxCatRevenue = Model.CategorySalesStats.Any() ? Math.Max(1m, Model.CategorySalesStats.Max(c => c.Revenue)) : 1m;
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Ürün Satış Portalı — Yönetim Paneli</h2>
-        <div>
-            <a asp-controller="Categories" asp-action="Index" class="btn btn-primary me-2">Kategorileri Yönet</a>
-            <a asp-action="CreateProduct" class="btn btn-success me-2">+ Yeni Ürün Ekle</a>
-            <a asp-controller="Account" asp-action="Logout" class="btn btn-outline-danger">Çıkış Yap</a>
-        </div>
-    </div>
-
-    <!-- Üst 4 İstatistik Kutusu -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card border-primary text-center p-3">
-                <div class="text-muted">Toplam Kategori</div>
-                <h2 class="fw-bold mt-2">@Model.CategoryCount</h2>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-success text-center p-3">
-                <div class="text-muted">Toplam Ürün</div>
-                <h2 class="fw-bold mt-2">@Model.ProductCount</h2>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-warning text-center p-3">
-                <div class="text-muted">Toplam Sipariş</div>
-                <h2 class="fw-bold mt-2">@Model.OrderCount</h2>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-info text-center p-3">
-                <div class="text-muted">Aylık Satış</div>
-                <h2 class="fw-bold text-info mt-2">@Model.MonthlySales.ToString("C2")</h2>
+<!-- ÜST 4 KPI İSTATİSTİK KARTI -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 admin-kpi-card border-start border-4 border-success">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Toplam Satış Cirosu</div>
+                    <h3 class="fw-bold text-dark mt-1 mb-0">@Model.TotalRevenue.ToString("C2")</h3>
+                    <small class="text-success"><i class="bi bi-calendar-check me-1"></i>Bu Ay: @Model.MonthlySales.ToString("C2")</small>
+                </div>
+                <div class="kpi-icon bg-success-subtle text-success rounded-3">
+                    <i class="bi bi-currency-exchange fs-3"></i>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Ürün Yönetimi Tablosu -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header fw-bold">Ürün Yönetimi (AJAX Durum Güncelleme & CRUD)</div>
-        <div class="card-body">
-            <table class="table table-bordered align-middle mb-0">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 admin-kpi-card border-start border-4 border-primary">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Toplam Sipariş</div>
+                    <h3 class="fw-bold text-dark mt-1 mb-0" id="kpiOrderCount">@Model.OrderCount</h3>
+                    <small class="text-warning-emphasis">
+                        <i class="bi bi-hourglass-split me-1"></i>Bekleyen / Hazırlanan: <strong id="kpiPendingCount">@Model.PendingOrderCount</strong>
+                    </small>
+                </div>
+                <div class="kpi-icon bg-primary-subtle text-primary rounded-3">
+                    <i class="bi bi-bag-check fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 admin-kpi-card border-start border-4 border-warning">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Ürün & Kategori</div>
+                    <h3 class="fw-bold text-dark mt-1 mb-0">@Model.ProductCount <span class="fs-6 text-muted fw-normal">Ürün</span></h3>
+                    <small class="text-danger">
+                        <i class="bi bi-exclamation-circle me-1"></i>@Model.CategoryCount Kategori • @Model.LowStockCount Kritik Stok
+                    </small>
+                </div>
+                <div class="kpi-icon bg-warning-subtle text-warning-emphasis rounded-3">
+                    <i class="bi bi-box-seam fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100 admin-kpi-card border-start border-4 border-info">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Identity Kayıtlı Üye</div>
+                    <h3 class="fw-bold text-dark mt-1 mb-0" id="kpiUserCount">@Model.UserCount</h3>
+                    <small class="text-muted"><i class="bi bi-shield-check me-1"></i>Rol Tabanlı Yetkilendirme</small>
+                </div>
+                <div class="kpi-icon bg-info-subtle text-info-emphasis rounded-3">
+                    <i class="bi bi-people fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SIGNALR CANLI AKIŞ VE KATEGORİ SATIŞ ANALİZİ -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-broadcast-pin text-danger me-2"></i>SignalR Canlı Mağaza Akışı</span>
+                <button type="button" class="btn btn-sm btn-outline-dark" onclick="sendSignalRTest()">
+                    <i class="bi bi-lightning-charge me-1"></i>Canlı Test Bildirimi
+                </button>
+            </div>
+            <div class="card-body" id="liveActivityStream" style="max-height: 270px; overflow-y: auto;">
+                <div id="streamPlaceholder" class="text-center text-muted py-4">
+                    <i class="bi bi-wifi fs-2 text-success d-block mb-2"></i>
+                    <div class="fw-semibold text-dark">Gerçek Zamanlı Dinleme Aktif</div>
+                    <p class="small mb-0">Başka bir sekmeden yeni sipariş verildiğinde, yeni üye olunduğunda veya yorum yazıldığında sayfa yenilenmeden anında buraya düşer.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Kategori Bazlı Satış & Ciro Dağılımı</span>
+                <a asp-controller="Categories" asp-action="Index" class="btn btn-sm btn-outline-primary">Kategoriler</a>
+            </div>
+            <div class="card-body">
+                @foreach (var stat in Model.CategorySalesStats)
+                {
+                    var pct = (int)Math.Round((stat.Revenue / maxCatRevenue) * 100m);
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold">@stat.CategoryName <span class="text-muted">(@stat.ProductCount ürün • @stat.SoldQuantity satış)</span></span>
+                            <span class="fw-bold text-success">@stat.Revenue.ToString("C2")</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: @(Math.Max(6, pct))%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SON SİPARİŞLER TABLOSU (SIGNALR İLE OTOMATİK GÜNCELLENİR) -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-receipt-cutoff text-success me-2"></i>Son Siparişler ve Satış Detayları</span>
+        <a asp-action="Orders" class="btn btn-sm btn-dark">Tüm Siparişleri Yönet</a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Ürün Adı</th>
-                        <th>Kategori</th>
-                        <th>Fiyat</th>
-                        <th>Stok</th>
+                        <th class="ps-3">Sipariş No</th>
+                        <th>Müşteri</th>
+                        <th>Satılan Ürünler</th>
+                        <th>Tarih</th>
+                        <th>Tutar</th>
                         <th>Durum</th>
-                        <th>İşlemler</th>
                     </tr>
                 </thead>
-                <tbody>
-                    @foreach (var item in Model.Products)
+                <tbody id="dashboardOrdersBody">
+                    @if (!Model.Orders.Any())
                     {
                         <tr>
-                            <td>@item.Name</td>
-                            <td>@(item.Category?.CategoryName ?? "-")</td>
-                            <td>@item.Price.ToString("C2")</td>
-                            <td>@item.Stock</td>
-                            <td>
-                                <span id="badge-@item.Id" class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
-                                    @(item.IsActive ? "Aktif" : "Pasif")
-                                </span>
-                            </td>
-                            <td>
-                                <button type="button" onclick="toggleStatus(@item.Id)" class="btn btn-sm btn-outline-info">Durum (AJAX)</button>
-                                <a asp-action="EditProduct" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Düzenle</a>
-                                <form asp-action="DeleteProduct" asp-route-id="@item.Id" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Silmek istediğinize emin misiniz?')">Sil</button>
-                                </form>
-                            </td>
+                            <td colspan="6" class="text-center text-muted py-4">Henüz sipariş kaydı bulunmuyor.</td>
                         </tr>
+                    }
+                    else
+                    {
+                        @foreach (var order in Model.Orders)
+                        {
+                            var badgeClass = order.Status switch
+                            {
+                                "Teslim Edildi" => "bg-success",
+                                "Kargoya Verildi" => "bg-info text-dark",
+                                "Hazırlanıyor" => "bg-primary",
+                                "İptal Edildi" => "bg-danger",
+                                _ => "bg-warning text-dark"
+                            };
+                            <tr>
+                                <td class="ps-3 fw-bold">
+                                    <a asp-action="OrderDetail" asp-route-id="@order.Id" class="text-decoration-none">@order.OrderNumber</a>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@order.CustomerName</div>
+                                    <div class="small text-muted">@order.ShippingCity</div>
+                                </td>
+                                <td class="small">
+                                    @foreach (var item in order.OrderItems)
+                                    {
+                                        <div>
+                                            <strong>@(string.IsNullOrEmpty(item.ProductName) ? item.Product?.Name : item.ProductName)</strong>
+                                            <span class="text-muted">(@item.Quantity × @item.UnitPrice.ToString("C2"))</span>
+                                        </div>
+                                    }
+                                </td>
+                                <td class="small text-muted">@order.OrderDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td class="fw-bold text-success">@order.TotalAmount.ToString("C2")</td>
+                                <td><span class="badge @badgeClass">@order.Status</span></td>
+                            </tr>
+                        }
                     }
                 </tbody>
             </table>
         </div>
     </div>
+</div>
 
-    <!-- HOCAYA GÖSTERİLECEK KISIM: NE SATILDI, KAÇ ADET VE NE KADARA SATILDI -->
-    <div class="card shadow-sm">
-        <div class="card-header bg-dark text-white fw-bold">
-            Satılan Ürünler ve Sipariş Detayları
-        </div>
-        <div class="card-body">
-            @if (Model.Orders == null || !Model.Orders.Any())
-            {
-                <div class="alert alert-secondary mb-0">Henüz satılan bir ürün bulunmuyor.</div>
-            }
-            else
-            {
-                <table class="table table-hover table-bordered align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Satılan Ürün (Adet × Birim Fiyat)</th>
-                            <th>Satın Alan</th>
-                            <th>Satış Tarihi</th>
-                            <th>Sipariş Toplamı</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var order in Model.Orders)
+<!-- KRİTİK STOK UYARILARI VE SON YORUMLAR -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Kritik Stoktaki Ürünler (≤ 5 Adet)</span>
+                <a asp-action="Products" class="btn btn-sm btn-outline-secondary">Tüm Ürünler</a>
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.LowStockProducts.Any())
+                {
+                    <div class="p-4 text-center text-muted">Kritik stok seviyesinde ürün bulunmuyor.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var p in Model.LowStockProducts)
                         {
-                            <tr>
-                                <td>
-                                    @if (order.OrderItems != null && order.OrderItems.Any())
-                                    {
-                                        @foreach (var item in order.OrderItems)
-                                        {
-                                            <div>
-                                                <strong>@(item.Product?.Name ?? "Ürün #" + item.ProductId)</strong>
-                                                — @item.Quantity Adet × @item.UnitPrice.ToString("C2")
-                                            </div>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">Sipariş #@order.Id (Eski Kayıt)</span>
-                                    }
-                                </td>
-                                <td>@order.CustomerName</td>
-                                <td>@order.OrderDate.ToString("dd.MM.yyyy HH:mm")</td>
-                                <td class="text-success fw-bold">@order.TotalAmount.ToString("C2")</td>
-                            </tr>
+                            <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <div class="fw-semibold">@p.Name</div>
+                                    <small class="text-muted">@(p.Category?.CategoryName ?? "-") • @p.Price.ToString("C2")</small>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-danger" id="lowstock-badge-@p.Id">Stok: @p.Stock</span>
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="quickRefillStock(@p.Id)">
+                                        +10 Ekle (AJAX)
+                                    </button>
+                                </div>
+                            </li>
                         }
-                    </tbody>
-                </table>
-            }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <span class="fw-bold"><i class="bi bi-chat-square-quote-fill text-info me-2"></i>Son Müşteri Değerlendirmeleri</span>
+                <a asp-action="Reviews" class="btn btn-sm btn-outline-secondary">Yorumları Yönet</a>
+            </div>
+            <div class="card-body p-0">
+                @if (!Model.RecentReviews.Any())
+                {
+                    <div class="p-4 text-center text-muted">Henüz müşteri yorumu bulunmuyor.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var rev in Model.RecentReviews)
+                        {
+                            <li class="list-group-item py-3">
+                                <div class="d-flex justify-content-between">
+                                    <strong class="small">@rev.UserFullName <span class="text-muted fw-normal">— @(rev.Product?.Name)</span></strong>
+                                    <span class="text-warning small">
+                                        @for (int i = 0; i < rev.Rating; i++) { <i class="bi bi-star-fill"></i> }
+                                    </span>
+                                </div>
+                                <div class="small text-muted mt-1">@rev.Comment</div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
         </div>
     </div>
 </div>
 
-<script>
-    function toggleStatus(productId) {
-        fetch('/Admin/ToggleProductStatus?id=' + productId, { method: 'POST' })
-            .then(r => r.json())
-            .then(data => {
-                if (data.success) {
-                    const badge = document.getElementById('badge-' + productId);
-                    badge.textContent = data.statusText;
-                    badge.className = 'badge ' + (data.isActive ? 'bg-success' : 'bg-secondary');
-                }
-            });
-    }
-</script>
+@section Scripts {
+    <script>
+        function quickRefillStock(productId) {
+            const badge = document.getElementById('lowstock-badge-' + productId);
+            const current = parseInt((badge.textContent || '0').replace(/\D/g, '')) || 0;
+            const nextStock = current + 10;
+
+            fetch(`/Admin/UpdateProductStock?id=${productId}&stock=${nextStock}`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        badge.textContent = 'Stok: ' + data.stock;
+                        badge.className = 'badge bg-success';
+                        showAdminToast('Stok Güncellendi (AJAX)', data.message, 'success');
+                    }
+                });
+        }
+    </script>
+}

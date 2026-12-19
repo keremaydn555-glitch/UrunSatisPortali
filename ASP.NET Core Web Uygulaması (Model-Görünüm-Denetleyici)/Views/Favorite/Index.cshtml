@@ -1,0 +1,79 @@
+﻿@model IEnumerable<UrunSatisPortali.Models.Favorite>
+@{
+    ViewData["Title"] = "Favori Ürünlerim";
+}
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-0"><i class="bi bi-heart-fill text-danger me-2"></i>Favori Ürünlerim</h3>
+            <small class="text-muted">Beğendiğiniz ve takip ettiğiniz ürünler</small>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary btn-sm">Alışverişe Devam Et</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4 text-center py-5">
+            <div class="card-body">
+                <i class="bi bi-heart display-4 text-muted mb-3 d-block"></i>
+                <h5>Favori listenizde henüz ürün yok</h5>
+                <p class="text-muted small">Ürün kartlarındaki kalp ikonuna tıklayarak beğendiğiniz ürünleri favorilerinize ekleyebilirsiniz.</p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ürünleri Keşfet</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach (var fav in Model)
+            {
+                var p = fav.Product!;
+                <div class="col" id="fav-card-@p.Id">
+                    <div class="product-card h-100 d-flex flex-column shadow-xs">
+                        <div class="product-img-wrap">
+                            <a asp-controller="Product" asp-action="Details" asp-route-id="@p.Id">
+                                <img src="@(p.ImageUrl ?? "/images/products/macbook-pro.jpg")" alt="@p.Name" />
+                            </a>
+                            <button type="button"
+                                    onclick="removeFavCard(@p.Id, this)"
+                                    class="fav-btn-float active position-absolute top-0 end-0 m-2"
+                                    title="Favorilerden Çıkar">
+                                <i class="bi bi-heart-fill text-danger"></i>
+                            </button>
+                        </div>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <span class="badge bg-light text-secondary border align-self-start mb-1">@(p.Category?.CategoryName ?? "Genel")</span>
+                            <a asp-controller="Product" asp-action="Details" asp-route-id="@p.Id" class="fw-bold text-dark text-decoration-none mb-2">@p.Name</a>
+                            <div class="mt-auto pt-2 border-top">
+                                <div class="fs-5 fw-bold text-success mb-2">@p.Price.ToString("C2")</div>
+                                @if (p.Stock > 0)
+                                {
+                                    <button type="button" onclick="addToCartAjax(@p.Id, 1, this)" class="btn btn-primary btn-sm w-100 fw-semibold">
+                                        <i class="bi bi-cart-plus me-1"></i> Sepete Ekle
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-secondary btn-sm w-100" disabled>Tükendi</button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function removeFavCard(productId, btn) {
+            toggleFavoriteAjax(productId, btn);
+            const card = document.getElementById('fav-card-' + productId);
+            if (card) {
+                setTimeout(() => card.remove(), 250);
+            }
+        }
+    </script>
+}

@@ -1,48 +1,112 @@
-﻿@model UrunSatisPortali.Models.Product
+﻿@model UrunSatisPortali.ViewModels.ProductFormViewModel
 @{
+    Layout = "_AdminLayout";
     ViewData["Title"] = "Yeni Ürün Ekle";
 }
 
-<div class="container mt-4" style="max-width: 600px;">
-    <h3 class="mb-3">Yeni Ürün Ekle</h3>
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-plus-circle-fill text-success me-2"></i>Kataloğa Yeni Ürün Ekle</h5>
+                <a asp-action="Products" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Ürün Listesine Dön</a>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="CreateProduct" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-    <form asp-action="CreateProduct" method="post">
-        <div class="mb-3">
-            <label asp-for="Name" class="form-label">Ürün Adı</label>
-            <input asp-for="Name" class="form-control" required />
-            <span asp-validation-for="Name" class="text-danger"></span>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label fw-semibold"></label>
+                            <input asp-for="Name" class="form-control" placeholder="Örn: Apple MacBook Air 15 inç M3" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="CategoryId" class="form-label fw-semibold"></label>
+                            <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories">
+                                <option value="">-- Kategori Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="Brand" class="form-label fw-semibold"></label>
+                            <input asp-for="Brand" class="form-control" placeholder="Örn: Apple, Samsung, Sony" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="SKU" class="form-label fw-semibold"></label>
+                            <input asp-for="SKU" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="Stock" class="form-label fw-semibold"></label>
+                            <input asp-for="Stock" type="number" min="0" class="form-control" />
+                            <span asp-validation-for="Stock" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Price" class="form-label fw-semibold"></label>
+                            <input asp-for="Price" type="number" step="0.01" class="form-control" placeholder="0.00" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="OldPrice" class="form-label fw-semibold"></label>
+                            <input asp-for="OldPrice" type="number" step="0.01" class="form-control" placeholder="İndirim rozeti için opsiyonel eski fiyat" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ImageFile" class="form-label fw-semibold"></label>
+                            <input asp-for="ImageFile" type="file" accept="image/*" class="form-control" />
+                            <small class="text-muted">Bilgisayarınızdan .jpg, .png, .webp veya .svg yükleyebilirsiniz.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ImageUrl" class="form-label fw-semibold"></label>
+                            <input asp-for="ImageUrl" class="form-control" placeholder="/images/products/macbook-pro.jpg veya https://..." />
+                            <small class="text-muted">Dosya yüklemezseniz bu URL kullanılır.</small>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="ShortDescription" class="form-label fw-semibold"></label>
+                            <input asp-for="ShortDescription" class="form-control" placeholder="Ürün kartında görünecek tek cümlelik özet" />
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label fw-semibold"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4" placeholder="Ürün detay sayfasında yer alacak kapsamlı teknik açıklama..."></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-2">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold">Satışta (Aktif Ürün)</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-2">
+                                <input asp-for="IsFeatured" class="form-check-input" />
+                                <label asp-for="IsFeatured" class="form-check-label fw-semibold">Ana Sayfa Vitrininde Öne Çıkar</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Products" class="btn btn-light border">İptal</a>
+                        <button type="submit" class="btn btn-success px-4 fw-semibold">
+                            <i class="bi bi-check-lg me-1"></i> Ürünü Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
-
-        <div class="mb-3">
-            <label asp-for="CategoryId" class="form-label">Kategori</label>
-            <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories">
-                <option value="">-- Kategori Seçiniz --</option>
-            </select>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Price" class="form-label">Fiyat (₺)</label>
-            <input asp-for="Price" type="number" step="0.01" class="form-control" required />
-            <span asp-validation-for="Price" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Stock" class="form-label">Stok</label>
-            <input asp-for="Stock" type="number" class="form-control" required />
-            <span asp-validation-for="Stock" class="text-danger"></span>
-        </div>
-
-        <div class="mb-3">
-            <label asp-for="Description" class="form-label">Açıklama</label>
-            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-        </div>
-
-        <div class="form-check mb-3">
-            <input asp-for="IsActive" class="form-check-input" checked />
-            <label asp-for="IsActive" class="form-check-label">Aktif Ürün</label>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a asp-action="Index" class="btn btn-secondary">İptal</a>
-    </form>
+    </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

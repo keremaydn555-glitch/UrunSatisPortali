@@ -1,47 +1,115 @@
-﻿@model UrunSatisPortali.Models.Product
+﻿@model UrunSatisPortali.ViewModels.ProductFormViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Ürün Düzenle";
+}
 
-<div class="container mt-4">
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card shadow-sm">
-                <div class="card-header bg-warning text-dark">
-                    <h5 class="mb-0">Ürün Düzenle</h5>
-                </div>
-                <div class="card-body">
-                    <form asp-controller="Admin" asp-action="EditProduct" method="post">
-                        <input type="hidden" asp-for="Id" />
+<div class="row justify-content-center">
+    <div class="col-xl-10">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square text-warning me-2"></i>Ürün Bilgilerini Düzenle</h5>
+                <a asp-action="Products" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Ürün Listesine Dön</a>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="EditProduct" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-                        <div class="mb-3">
-                            <label asp-for="Name" class="form-label">Ürün Adı</label>
-                            <input asp-for="Name" class="form-control" required />
-                            <span asp-validation-for="Name" class="text-danger"></span>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label fw-semibold"></label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
                         </div>
 
-                        <div class="mb-3">
-                            <label asp-for="CategoryId" class="form-label">Kategori</label>
-                            <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"></select>
+                        <div class="col-md-4">
+                            <label asp-for="CategoryId" class="form-label fw-semibold"></label>
+                            <select asp-for="CategoryId" class="form-select" asp-items="ViewBag.Categories"></select>
+                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
                         </div>
 
-                        <div class="mb-3">
-                            <label asp-for="Price" class="form-label">Fiyat (₺)</label>
-                            <input asp-for="Price" type="number" step="0.01" class="form-control" required />
+                        <div class="col-md-4">
+                            <label asp-for="Brand" class="form-label fw-semibold"></label>
+                            <input asp-for="Brand" class="form-control" />
                         </div>
 
-                        <div class="mb-3">
-                            <label asp-for="Stock" class="form-label">Stok</label>
-                            <input asp-for="Stock" type="number" class="form-control" required />
+                        <div class="col-md-4">
+                            <label asp-for="SKU" class="form-label fw-semibold"></label>
+                            <input asp-for="SKU" class="form-control" />
                         </div>
 
-                        <div class="form-check mb-3">
-                            <input asp-for="IsActive" class="form-check-input" />
-                            <label asp-for="IsActive" class="form-check-label">Satışta (Aktif)</label>
+                        <div class="col-md-4">
+                            <label asp-for="Stock" class="form-label fw-semibold"></label>
+                            <input asp-for="Stock" type="number" min="0" class="form-control" />
+                            <span asp-validation-for="Stock" class="text-danger small"></span>
                         </div>
 
-                        <button type="submit" class="btn btn-primary">Güncelle</button>
-                        <a asp-controller="Admin" asp-action="Index" class="btn btn-secondary">İptal</a>
-                    </form>
-                </div>
+                        <div class="col-md-6">
+                            <label asp-for="Price" class="form-label fw-semibold"></label>
+                            <input asp-for="Price" type="number" step="0.01" class="form-control" />
+                            <span asp-validation-for="Price" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="OldPrice" class="form-label fw-semibold"></label>
+                            <input asp-for="OldPrice" type="number" step="0.01" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ImageFile" class="form-label fw-semibold">Yeni Görsel Yükle (İsteğe Bağlı)</label>
+                            <input asp-for="ImageFile" type="file" accept="image/*" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ImageUrl" class="form-label fw-semibold">Mevcut Görsel URL</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                {
+                                    <img src="@Model.ImageUrl" alt="Önizleme" class="rounded border" style="width:48px;height:36px;object-fit:cover;" />
+                                }
+                                <input asp-for="ImageUrl" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="ShortDescription" class="form-label fw-semibold"></label>
+                            <input asp-for="ShortDescription" class="form-control" />
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label fw-semibold"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-2">
+                                <input asp-for="IsActive" class="form-check-input" />
+                                <label asp-for="IsActive" class="form-check-label fw-semibold">Satışta (Aktif Ürün)</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-2">
+                                <input asp-for="IsFeatured" class="form-check-input" />
+                                <label asp-for="IsFeatured" class="form-check-label fw-semibold">Ana Sayfa Vitrininde Öne Çıkar</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4" />
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Products" class="btn btn-light border">İptal</a>
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            <i class="bi bi-save me-1"></i> Değişiklikleri Kaydet
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

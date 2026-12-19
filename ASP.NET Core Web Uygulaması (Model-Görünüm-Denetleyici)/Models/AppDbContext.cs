@@ -1,8 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
-//DB CONTEXT
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
 namespace UrunSatisPortali.Models
 {
-    public class AppDbContext : DbContext
+    public class AppDbContext : IdentityDbContext<AppUser, AppRole, string>
     {
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
@@ -10,29 +11,71 @@ namespace UrunSatisPortali.Models
 
         public DbSet<Category> Categories { get; set; }
         public DbSet<Product> Products { get; set; }
-        public DbSet<User> Users { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
+        public DbSet<ProductReview> ProductReviews { get; set; }
+        public DbSet<Favorite> Favorites { get; set; }
+        public DbSet<Coupon> Coupons { get; set; }
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder builder)
         {
-            base.OnModelCreating(modelBuilder);
+            base.OnModelCreating(builder);
 
-            modelBuilder.Entity<Category>().HasData(
-                new Category { Id = 1, CategoryName = "Elektronik", Description = "Telefon, bilgisayar ve aksesuarlar", IsActive = true },
-                new Category { Id = 2, CategoryName = "Giyim & Aksesuar", Description = "Günlük giyim ve moda ürünleri", IsActive = true }
-            );
+            builder.Entity<Category>()
+                .HasMany(c => c.Products)
+                .WithOne(p => p.Category)
+                .HasForeignKey(p => p.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<User>().HasData(
-                new User
-                {
-                    Id = 1,
-                    FullName = "Admin Kullanıcı",
-                    Email = "admin@portal.com",
-                    Password = "123",
-                    Role = "Admin"
-                }
-            );
+            builder.Entity<Order>()
+                .HasOne(o => o.AppUser)
+                .WithMany(u => u.Orders)
+                .HasForeignKey(o => o.AppUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.Entity<OrderItem>()
+                .HasOne(oi => oi.Order)
+                .WithMany(o => o.OrderItems)
+                .HasForeignKey(oi => oi.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<OrderItem>()
+                .HasOne(oi => oi.Product)
+                .WithMany(p => p.OrderItems)
+                .HasForeignKey(oi => oi.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<ProductReview>()
+                .HasOne(r => r.Product)
+                .WithMany(p => p.Reviews)
+                .HasForeignKey(r => r.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<ProductReview>()
+                .HasOne(r => r.AppUser)
+                .WithMany(u => u.Reviews)
+                .HasForeignKey(r => r.AppUserId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            builder.Entity<Favorite>()
+                .HasIndex(f => new { f.AppUserId, f.ProductId })
+                .IsUnique();
+
+            builder.Entity<Favorite>()
+                .HasOne(f => f.Product)
+                .WithMany(p => p.Favorites)
+                .HasForeignKey(f => f.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Favorite>()
+                .HasOne(f => f.AppUser)
+                .WithMany(u => u.Favorites)
+                .HasForeignKey(f => f.AppUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Coupon>()
+                .HasIndex(c => c.Code)
+                .IsUnique();
         }
     }
 }

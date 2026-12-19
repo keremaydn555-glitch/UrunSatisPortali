@@ -1,50 +1,223 @@
-﻿@model List<UrunSatisPortali.Controllers.CartItem>
+﻿@model UrunSatisPortali.ViewModels.CartViewModel
+@{
+    ViewData["Title"] = "Alışveriş Sepetim";
+}
 
-<div class="container mt-4">
-    <h2>Sepetim</h2>
-    <hr />
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0"><i class="bi bi-cart3 text-primary me-2"></i>Alışveriş Sepetim</h3>
+        @if (Model.Items.Any())
+        {
+            <a asp-action="Clear" class="btn btn-sm btn-outline-danger" onclick="return confirm('Sepetinizdeki tüm ürünleri temizlemek istiyor musunuz?')">
+                <i class="bi bi-trash me-1"></i> Sepeti Temizle
+            </a>
+        }
+    </div>
 
-    @if (!Model.Any())
+    @if (!Model.Items.Any())
     {
-        <div class="alert alert-warning">Sepetinizde henüz ürün bulunmuyor.</div>
-        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Alışverişe Dön</a>
+        <div class="card border-0 shadow-sm rounded-4 text-center py-5">
+            <div class="card-body">
+                <i class="bi bi-cart-x display-3 text-muted mb-3 d-block"></i>
+                <h4 class="fw-bold">Sepetinizde henüz ürün bulunmuyor</h4>
+                <p class="text-muted">Mağaza vitrinindeki kampanyalı ürünleri hemen inceleyip sepetinize ekleyebilirsiniz.</p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-4 fw-semibold">Alışverişe Başla</a>
+            </div>
+        </div>
     }
     else
     {
-        <table class="table table-bordered align-middle">
-            <thead class="table-dark">
-                <tr>
-                    <th>Ürün</th>
-                    <th>Fiyat</th>
-                    <th>Adet</th>
-                    <th>Toplam</th>
-                    <th>İşlem</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
+        <div class="row g-4">
+            <!-- SEPET KALEMLERİ -->
+            <div class="col-lg-8">
+                @if (Model.ShippingFee == 0)
                 {
-                    <tr>
-                        <td>@item.ProductName</td>
-                        <td>@item.Price.ToString("C2")</td>
-                        <td>@item.Quantity</td>
-                        <td>@((item.Price * item.Quantity).ToString("C2"))</td>
-                        <td>
-                            <a asp-action="Remove" asp-route-productId="@item.ProductId" class="btn btn-sm btn-danger">Sil</a>
-                        </td>
-                    </tr>
+                    <div class="alert alert-success border-0 shadow-xs d-flex align-items-center gap-2">
+                        <i class="bi bi-truck fs-5"></i>
+                        <span>Tebrikler! 1.000 ₺ üzeri alışveriş yaptığınız için <strong>Kargo Ücretsiz!</strong></span>
+                    </div>
                 }
-            </tbody>
-        </table>
 
-        <div class="d-flex justify-content-between align-items-center mt-3">
-            <h4>Genel Toplam: <span class="text-success">@Model.Sum(x => x.Price * x.Quantity).ToString("C2")</span></h4>
-            <div>
-                <a asp-controller="Home" asp-action="Index" class="btn btn-secondary me-2">Alışverişe Devam Et</a>
-                <form asp-action="Checkout" method="post" class="d-inline">
-                    <button type="submit" class="btn btn-success">Siparişi Tamamla</button>
-                </form>
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Ürün</th>
+                                    <th>Birim Fiyat</th>
+                                    <th class="text-center" style="width: 150px;">Adet (AJAX)</th>
+                                    <th class="text-end">Toplam</th>
+                                    <th class="text-end pe-3"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Items)
+                                {
+                                    <tr id="cart-row-@item.ProductId">
+                                        <td class="ps-4 py-3">
+                                            <div class="d-flex align-items-center gap-3">
+                                                <img src="@(item.ImageUrl ?? "/images/products/macbook-pro.jpg")"
+                                                     alt="@item.ProductName"
+                                                     class="rounded-2 border"
+                                                     style="width: 64px; height: 48px; object-fit: cover;" />
+                                                <div>
+                                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@item.ProductId" class="fw-bold text-dark text-decoration-none">
+                                                        @item.ProductName
+                                                    </a>
+                                                    @if (!string.IsNullOrEmpty(item.Brand))
+                                                    {
+                                                        <div class="small text-muted">@item.Brand</div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>@item.Price.ToString("C2")</td>
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                <button class="btn btn-outline-secondary" type="button" onclick="changeCartQty(@item.ProductId, -1)">-</button>
+                                                <input type="text" id="qty-@item.ProductId" class="form-control text-center fw-bold" value="@item.Quantity" readonly />
+                                                <button class="btn btn-outline-secondary" type="button" onclick="changeCartQty(@item.ProductId, 1)">+</button>
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-bold text-dark" id="line-total-@item.ProductId">
+                                            @item.LineTotal.ToString("C2")
+                                        </td>
+                                        <td class="text-end pe-3">
+                                            <a asp-action="Remove" asp-route-productId="@item.ProductId" class="btn btn-sm btn-outline-danger" title="Kaldır">
+                                                <i class="bi bi-x-lg"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SİPARİŞ ÖZETİ VE AJAX KUPON KUTUSU -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                    <div class="card-body">
+                        <label class="form-label fw-bold small"><i class="bi bi-ticket-perforated text-primary me-1"></i>İndirim Kuponu (AJAX)</label>
+                        <div class="input-group">
+                            <input type="text" id="couponInput" class="form-control text-uppercase" value="@Model.AppliedCouponCode" placeholder="Örn: HOSGELDIN10" />
+                            <button class="btn btn-dark fw-semibold" type="button" onclick="applyCoupon()">Uygula</button>
+                        </div>
+                        <div id="couponFeedback" class="small mt-2 @(string.IsNullOrEmpty(Model.AppliedCouponCode) ? "text-muted" : "text-success fw-semibold")">
+                            @if (!string.IsNullOrEmpty(Model.AppliedCouponCode))
+                            {
+                                <span>'@Model.AppliedCouponCode' kuponu aktif (%@Model.DiscountPercent indirim). <a href="javascript:void(0)" onclick="removeCoupon()" class="text-danger ms-1">Kaldır</a></span>
+                            }
+                            else
+                            {
+                                <span>Denemek için: <strong>HOSGELDIN10</strong> veya <strong>FINAL20</strong></span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm rounded-4">
+                    <div class="card-header bg-white py-3 fw-bold">Sipariş Özeti</div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Ara Toplam</span>
+                            <span class="fw-semibold" id="summarySubTotal">@Model.SubTotal.ToString("C2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 text-success">
+                            <span>Kupon İndirimi</span>
+                            <span class="fw-semibold" id="summaryDiscount">-@Model.DiscountAmount.ToString("C2")</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-muted">Kargo Ücreti</span>
+                            <span class="fw-semibold" id="summaryShipping">@(Model.ShippingFee == 0 ? "Ücretsiz" : Model.ShippingFee.ToString("C2"))</span>
+                        </div>
+                        <hr />
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <span class="fw-bold fs-5">Genel Toplam</span>
+                            <span class="fw-bold fs-4 text-success" id="summaryGrandTotal">@Model.GrandTotal.ToString("C2")</span>
+                        </div>
+
+                        <a asp-action="Checkout" class="btn btn-success btn-lg w-100 fw-bold">
+                            Siparişi Tamamla <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-link w-100 text-decoration-none text-muted small mt-2">
+                            Alışverişe Devam Et
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        function changeCartQty(productId, delta) {
+            const qtyInput = document.getElementById('qty-' + productId);
+            const current = parseInt(qtyInput.value) || 1;
+            const next = current + delta;
+
+            fetch(`/Cart/UpdateQuantityAjax?productId=${productId}&quantity=${next}`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        showStoreToast('Stok Bilgisi', data.message, 'warning');
+                        return;
+                    }
+                    if (data.removed) {
+                        const row = document.getElementById('cart-row-' + productId);
+                        if (row) row.remove();
+                        if (data.cartCount === 0) window.location.reload();
+                    } else {
+                        qtyInput.value = data.quantity;
+                        document.getElementById('line-total-' + productId).textContent = data.lineTotal;
+                    }
+                    updateSummaryDom(data);
+                });
+        }
+
+        function applyCoupon() {
+            const code = document.getElementById('couponInput').value;
+            fetch('/Cart/ApplyCouponAjax?code=' + encodeURIComponent(code), { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    const fb = document.getElementById('couponFeedback');
+                    if (data.success) {
+                        fb.className = 'small mt-2 text-success fw-semibold';
+                        fb.innerHTML = `'${data.code}' kuponu uygulandı (%${data.discountPercent}). <a href="javascript:void(0)" onclick="removeCoupon()" class="text-danger ms-1">Kaldır</a>`;
+                        updateSummaryDom(data);
+                        showStoreToast('Kupon Uygulandı', data.message, 'success');
+                    } else {
+                        fb.className = 'small mt-2 text-danger';
+                        fb.textContent = data.message;
+                    }
+                });
+        }
+
+        function removeCoupon() {
+            fetch('/Cart/RemoveCouponAjax', { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('couponInput').value = '';
+                        const fb = document.getElementById('couponFeedback');
+                        fb.className = 'small mt-2 text-muted';
+                        fb.innerHTML = 'Kupon kaldırıldı.';
+                        updateSummaryDom(data);
+                    }
+                });
+        }
+
+        function updateSummaryDom(data) {
+            if (data.subTotal) document.getElementById('summarySubTotal').textContent = data.subTotal;
+            if (data.discountAmount) document.getElementById('summaryDiscount').textContent = '-' + data.discountAmount;
+            if (data.shippingFee) document.getElementById('summaryShipping').textContent = data.shippingFee;
+            if (data.grandTotal) document.getElementById('summaryGrandTotal').textContent = data.grandTotal;
+            if (typeof data.cartCount !== 'undefined') {
+                const badge = document.getElementById('navCartBadge');
+                if (badge) badge.textContent = data.cartCount;
+            }
+        }
+    </script>
+}

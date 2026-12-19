@@ -1,6 +1,17 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Gizlilik ve Güvenlik Politikası";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="container py-3">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+        <h3 class="fw-bold mb-3"><i class="bi bi-shield-lock text-primary me-2"></i>Gizlilik ve Güvenlik Politikası</h3>
+        <p class="text-secondary">
+            Ürün Satış Portalı üzerinde gerçekleştirdiğiniz tüm üyelik ve sipariş işlemleri <strong>ASP.NET Core Identity</strong> şifreleme standartları ve güvenli <strong>HttpOnly Cookie</strong> oturum yönetimi ile korunmaktadır.
+        </p>
+        <ul class="text-secondary">
+            <li>Kullanıcı şifreleri veritabanında açık metin olarak değil, kriptografik özet (PasswordHash) algoritması ile saklanır.</li>
+            <li>Yönetim ve rol ekranları <code>[Authorize(Roles = "Admin,Manager")]</code> özniteliğiyle rol tabanlı erişim denetimine tabidir.</li>
+            <li>Tüm form gönderimleri CSRF saldırılarına karşı <code>ValidateAntiForgeryToken</code> korumasına sahiptir.</li>
+        </ul>
+    </div>
+</div>

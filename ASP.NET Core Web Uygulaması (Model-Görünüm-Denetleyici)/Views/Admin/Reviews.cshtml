@@ -1,0 +1,86 @@
+@model IEnumerable<UrunSatisPortali.Models.ProductReview>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Müşteri Değerlendirmeleri & Yorumlar";
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Ürün</th>
+                        <th>Müşteri</th>
+                        <th>Puan</th>
+                        <th>Yorum</th>
+                        <th>Tarih</th>
+                        <th class="text-center">Durum (AJAX)</th>
+                        <th class="text-end pe-3">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-5">Henüz ürün değerlendirmesi bulunmuyor.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-3 fw-semibold">
+                                    <a asp-controller="Product" asp-action="Details" asp-route-id="@item.ProductId" target="_blank" class="text-decoration-none">
+                                        @(item.Product?.Name ?? $"Ürün #{item.ProductId}")
+                                    </a>
+                                </td>
+                                <td>@item.UserFullName</td>
+                                <td class="text-warning text-nowrap">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="bi @(i <= item.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                    }
+                                </td>
+                                <td class="small" style="max-width: 340px;">@item.Comment</td>
+                                <td class="small text-muted">@item.CreatedDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td class="text-center">
+                                    <button type="button" id="rev-btn-@item.Id" onclick="toggleReview(@item.Id)"
+                                            class="btn btn-sm @(item.IsApproved ? "btn-success" : "btn-secondary")">
+                                        @(item.IsApproved ? "Yayında" : "Gizli")
+                                    </button>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <form asp-action="DeleteReview" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bu yorumu silmek istediğinize emin misiniz?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleReview(id) {
+            fetch('/Admin/ToggleReviewApproval?id=' + id, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const btn = document.getElementById('rev-btn-' + id);
+                        btn.textContent = data.statusText;
+                        btn.className = 'btn btn-sm ' + (data.isApproved ? 'btn-success' : 'btn-secondary');
+                        showAdminToast('Yorum Durumu', `Değerlendirme ${data.statusText} olarak güncellendi.`, 'info');
+                    }
+                });
+        }
+    </script>
+}

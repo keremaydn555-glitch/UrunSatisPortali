@@ -1,0 +1,77 @@
+@model UrunSatisPortali.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Yeni Üyelik Oluştur";
+}
+
+<div class="container py-3">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                <div class="bg-primary text-white p-4 text-center">
+                    <h4 class="fw-bold mb-1"><i class="bi bi-person-plus-fill me-2"></i>Yeni Üye Kaydı</h4>
+                    <p class="small text-white-50 mb-0">Hemen ücretsiz üye olun, HOSGELDIN10 koduyla %10 indirim kazanın!</p>
+                </div>
+
+                <div class="card-body p-4">
+                    <form asp-action="Register" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label fw-semibold"></label>
+                                <input asp-for="FullName" class="form-control" placeholder="Adınız Soyadınız" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label fw-semibold"></label>
+                                <input asp-for="Email" class="form-control" placeholder="adsoyad@eposta.com" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label fw-semibold"></label>
+                                <input asp-for="PhoneNumber" class="form-control" placeholder="05XX XXX XX XX" />
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="City" class="form-label fw-semibold"></label>
+                                <input asp-for="City" class="form-control" placeholder="Örn: İstanbul" />
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Address" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Address" class="form-control" rows="2" placeholder="Siparişlerinizde otomatik doldurulacak açık teslimat adresiniz..."></textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Password" class="form-label fw-semibold"></label>
+                                <input asp-for="Password" class="form-control" placeholder="En az 6 karakter" />
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
+                                <input asp-for="ConfirmPassword" class="form-control" placeholder="Şifrenizi tekrar girin" />
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-warning w-100 py-2 fw-bold mt-4">
+                            <i class="bi bi-check2-circle me-1"></i> Üyeliği Tamamla
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-3 small">
+                        Zaten üye misiniz? <a asp-action="Login" class="fw-bold text-decoration-none">Giriş Yapın</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

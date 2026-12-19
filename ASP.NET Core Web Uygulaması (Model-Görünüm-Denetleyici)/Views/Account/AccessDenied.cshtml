@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Yetkisiz Erişim";
+}
+
+<div class="container py-5 text-center">
+    <div class="mx-auto" style="max-width: 520px;">
+        <div class="display-1 text-danger mb-3"><i class="bi bi-shield-exclamation"></i></div>
+        <h2 class="fw-bold">Bu Sayfaya Erişim Yetkiniz Bulunmuyor</h2>
+        <p class="text-muted mt-2 mb-4">
+            Görüntülemeye çalıştığınız alan yalnızca yetkili rol grubuna (<strong>Admin</strong> veya <strong>Manager</strong>) atanmış kullanıcılar içindir.
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-4">Mağazaya Dön</a>
+            <a asp-controller="Account" asp-action="Logout" class="btn btn-outline-secondary">Farklı Hesapla Giriş Yap</a>
+        </div>
+    </div>
+</div>

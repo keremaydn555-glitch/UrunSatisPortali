@@ -1,39 +1,67 @@
-@model UrunSatisPortali.Models.Category
-
+@model UrunSatisPortali.ViewModels.CategoryFormViewModel
 @{
-    ViewData["Title"] = "Edit";
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Kategori Düzenle";
+    var icons = new[] { "bi-laptop", "bi-phone", "bi-headphones", "bi-house-gear", "bi-controller", "bi-bag-check", "bi-smartwatch", "bi-camera", "bi-book", "bi-grid" };
 }
 
-<h1>Edit</h1>
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-pencil-square text-warning me-2"></i>Kategori Düzenle</h5>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Listeye Dön</a>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-<h4>Category</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="Id" />
-            <div class="form-group">
-                <label asp-for="CategoryName" class="control-label"></label>
-                <input asp-for="CategoryName" class="form-control" />
-                <span asp-validation-for="CategoryName" class="text-danger"></span>
+                    <div class="mb-3">
+                        <label asp-for="CategoryName" class="form-label fw-semibold"></label>
+                        <input asp-for="CategoryName" class="form-control" />
+                        <span asp-validation-for="CategoryName" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label asp-for="IconClass" class="form-label fw-semibold"></label>
+                            <input asp-for="IconClass" id="iconInput" class="form-control" />
+                            <div class="d-flex flex-wrap gap-1 mt-2">
+                                @foreach (var ic in icons)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('iconInput').value='@ic'">
+                                        <i class="bi @ic"></i>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DisplayOrder" class="form-label fw-semibold"></label>
+                            <input asp-for="DisplayOrder" type="number" min="1" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-4">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label fw-semibold">Mağazada Aktif Göster</label>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-light border">İptal</a>
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">Güncelle</button>
+                    </div>
+                </form>
             </div>
-            <div class="form-group">
-                <label asp-for="Products" class="control-label"></label>
-                <input asp-for="Products" class="form-control" />
-                <span asp-validation-for="Products" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <partial name="_ValidationScriptsPartial" />
 }

@@ -1,0 +1,86 @@
+@model IEnumerable<UrunSatisPortali.ViewModels.UserWithRolesViewModel>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Üye Listesi ve Rol Yetkilendirme";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0">ASP.NET Core Identity altyapısıyla kayıtlı tüm üyeleri görüntüleyebilir, aktiflik durumlarını değiştirebilir ve çoklu rol atayabilirsiniz.</p>
+    <a asp-action="Index" class="btn btn-sm btn-dark">
+        <i class="bi bi-shield-lock me-1"></i> Rol Tanımlarını Yönet
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Ad Soyad & E-posta</th>
+                        <th>Şehir / Telefon</th>
+                        <th>Atanmış Roller</th>
+                        <th class="text-center">Sipariş</th>
+                        <th class="text-center">Durum (AJAX)</th>
+                        <th class="text-end pe-3">Yetki İşlemi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-bold">@u.FullName</div>
+                                <small class="text-muted">@u.Email</small>
+                            </td>
+                            <td class="small">
+                                <div>@(u.City ?? "-")</div>
+                                <span class="text-muted">@(u.PhoneNumber ?? "-")</span>
+                            </td>
+                            <td>
+                                @foreach (var role in u.Roles)
+                                {
+                                    var badge = role == "Admin" ? "bg-danger" : role == "Manager" ? "bg-warning text-dark" : "bg-primary";
+                                    <span class="badge @badge me-1">@role</span>
+                                }
+                            </td>
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border">@u.OrderCount</span>
+                            </td>
+                            <td class="text-center">
+                                <button type="button" id="usr-btn-@u.UserId" onclick="toggleUserActive('@u.UserId')"
+                                        class="btn btn-sm @(u.IsActive ? "btn-success" : "btn-secondary")">
+                                    @(u.IsActive ? "Aktif" : "Pasif")
+                                </button>
+                            </td>
+                            <td class="text-end pe-3">
+                                <a asp-action="AssignRole" asp-route-userId="@u.UserId" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-person-gear me-1"></i> Rol Ata / Düzenle
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleUserActive(userId) {
+            fetch('/Role/ToggleUserActive?userId=' + encodeURIComponent(userId), { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const btn = document.getElementById('usr-btn-' + userId);
+                        btn.textContent = data.statusText;
+                        btn.className = 'btn btn-sm ' + (data.isActive ? 'btn-success' : 'btn-secondary');
+                        showAdminToast('Üye Durumu', `Üye hesabı ${data.statusText} duruma alındı.`, 'info');
+                    } else {
+                        showAdminToast('Uyarı', data.message, 'warning');
+                    }
+                });
+        }
+    </script>
+}

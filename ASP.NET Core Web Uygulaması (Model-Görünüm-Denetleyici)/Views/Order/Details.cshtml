@@ -1,0 +1,137 @@
+@model UrunSatisPortali.Models.Order
+@{
+    ViewData["Title"] = $"Sipariş Takibi — {Model.OrderNumber}";
+    var steps = new[] { "Beklemede", "Hazırlanıyor", "Kargoya Verildi", "Teslim Edildi" };
+    int currentIdx = Array.IndexOf(steps, Model.Status);
+}
+
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <a asp-action="MyOrders" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Siparişlerime Dön
+        </a>
+        <span class="badge bg-success-subtle text-success border px-3 py-2">
+            <i class="bi bi-broadcast me-1"></i> SignalR Canlı Durum Takibi Aktif
+        </span>
+    </div>
+
+    <!-- CANLI KARGO AŞAMA ÇUBUĞU -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                <div>
+                    <h4 class="fw-bold mb-0">Sipariş #@Model.OrderNumber</h4>
+                    <small class="text-muted">Sipariş Tarihi: @Model.OrderDate.ToString("dd.MM.yyyy HH:mm")</small>
+                </div>
+                <span id="live-order-status-@Model.Id" class="badge fs-6 bg-primary">@Model.Status</span>
+            </div>
+
+            @if (Model.Status == "İptal Edildi")
+            {
+                <div class="alert alert-danger mt-3 mb-0">
+                    <i class="bi bi-x-octagon-fill me-2"></i>Bu sipariş iptal edilmiştir.
+                </div>
+            }
+            else
+            {
+                <div class="order-track-steps" id="orderTimelineSteps">
+                    <div class="order-track-step @(currentIdx > 0 ? "completed" : currentIdx == 0 ? "current" : "")" data-step="0">
+                        <div class="order-track-circle"><i class="bi bi-receipt"></i></div>
+                        <div class="fw-semibold small">Sipariş Alındı</div>
+                    </div>
+                    <div class="order-track-step @(currentIdx > 1 ? "completed" : currentIdx == 1 ? "current" : "")" data-step="1">
+                        <div class="order-track-circle"><i class="bi bi-box-seam"></i></div>
+                        <div class="fw-semibold small">Hazırlanıyor</div>
+                    </div>
+                    <div class="order-track-step @(currentIdx > 2 ? "completed" : currentIdx == 2 ? "current" : "")" data-step="2">
+                        <div class="order-track-circle"><i class="bi bi-truck"></i></div>
+                        <div class="fw-semibold small">Kargoya Verildi</div>
+                    </div>
+                    <div class="order-track-step @(currentIdx >= 3 ? "completed" : "")" data-step="3">
+                        <div class="order-track-circle"><i class="bi bi-house-check"></i></div>
+                        <div class="fw-semibold small">Teslim Edildi</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 fw-bold">Satın Alınan Ürünler</div>
+                <div class="card-body p-0">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Ürün</th>
+                                <th class="text-center">Adet</th>
+                                <th class="text-end">Birim Fiyat</th>
+                                <th class="text-end pe-4">Toplam</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.OrderItems)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-semibold">@(string.IsNullOrEmpty(item.ProductName) ? item.Product?.Name : item.ProductName)</td>
+                                    <td class="text-center">@item.Quantity</td>
+                                    <td class="text-end">@item.UnitPrice.ToString("C2")</td>
+                                    <td class="text-end pe-4 fw-bold">@((item.Quantity * item.UnitPrice).ToString("C2"))</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 fw-bold">Teslimat & Ödeme Özeti</div>
+                <div class="card-body small">
+                    <div class="mb-2"><strong>Alıcı:</strong> @Model.CustomerName</div>
+                    <div class="mb-2"><strong>Telefon:</strong> @(Model.CustomerPhone ?? "-")</div>
+                    <div class="mb-2"><strong>Şehir:</strong> @(Model.ShippingCity ?? "-")</div>
+                    <div class="mb-3"><strong>Adres:</strong> @Model.ShippingAddress</div>
+                    <hr />
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Ara Toplam:</span>
+                        <span>@Model.SubTotal.ToString("C2")</span>
+                    </div>
+                    @if (Model.DiscountAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between text-success mb-1">
+                            <span>İndirim (@Model.CouponCode):</span>
+                            <span>-@Model.DiscountAmount.ToString("C2")</span>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Kargo:</span>
+                        <span>@(Model.ShippingFee == 0 ? "Ücretsiz" : Model.ShippingFee.ToString("C2"))</span>
+                    </div>
+                    <div class="d-flex justify-content-between fw-bold fs-5 text-success pt-2 border-top">
+                        <span>Toplam:</span>
+                        <span>@Model.TotalAmount.ToString("C2")</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        window.updateOrderTimelineLive = function (orderId, newStatus) {
+            if (orderId !== @Model.Id) return;
+            const stepsOrder = ["Beklemede", "Hazırlanıyor", "Kargoya Verildi", "Teslim Edildi"];
+            const idx = stepsOrder.indexOf(newStatus);
+            const nodes = document.querySelectorAll('#orderTimelineSteps .order-track-step');
+            nodes.forEach((node, i) => {
+                node.classList.remove('completed', 'current');
+                if (idx >= 3 || i < idx) node.classList.add('completed');
+                else if (i === idx) node.classList.add('current');
+            });
+        };
+    </script>
+}

@@ -1,44 +1,66 @@
 @model IEnumerable<UrunSatisPortali.Models.Category>
 @{
-    ViewData["Title"] = "Kategoriler";
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Kategori Yönetimi";
 }
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Kategori Yönetimi</h2>
-        <a asp-action="Create" class="btn btn-primary">+ Yeni Kategori Ekle</a>
-    </div>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <p class="text-muted mb-0">Mağazadaki ürün kategorilerini, ikonlarını, sıralamalarını ve AJAX ile aktiflik durumlarını yönetebilirsiniz.</p>
+    <a asp-action="Create" class="btn btn-success btn-sm fw-semibold px-3">
+        <i class="bi bi-plus-lg me-1"></i> Yeni Kategori Ekle
+    </a>
+</div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <table class="table table-hover align-middle">
-                <thead class="table-dark">
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
                     <tr>
-                        <th>ID</th>
+                        <th class="ps-3">Sıra</th>
                         <th>Kategori Adı</th>
                         <th>Açıklama</th>
-                        <th>Durum</th>
-                        <th class="text-end">İşlemler</th>
+                        <th class="text-center">Ürün Sayısı</th>
+                        <th class="text-center">Durum (AJAX)</th>
+                        <th class="text-end pe-3">İşlemler</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var item in Model)
                     {
                         <tr>
-                            <td>@item.Id</td>
-                            <td class="fw-bold">@item.CategoryName</td>
-                            <td>@item.Description</td>
+                            <td class="ps-3"><span class="badge bg-light text-dark border">#@item.DisplayOrder</span></td>
                             <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="bg-primary-subtle text-primary rounded-2 d-inline-flex align-items-center justify-content-center" style="width:36px;height:36px;">
+                                        <i class="bi @item.IconClass fs-5"></i>
+                                    </span>
+                                    <span class="fw-bold">@item.CategoryName</span>
+                                </div>
+                            </td>
+                            <td class="small text-muted">@(string.IsNullOrEmpty(item.Description) ? "-" : item.Description)</td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill bg-dark-subtle text-dark px-3">@item.Products.Count Ürün</span>
+                            </td>
+                            <td class="text-center">
                                 <button type="button"
                                         id="cat-btn-@item.Id"
                                         onclick="toggleCategoryStatus(@item.Id)"
-                                        class="btn btn-sm @(item.IsActive ? "btn-success" : "btn-secondary")">
+                                        class="btn btn-sm @(item.IsActive ? "btn-success" : "btn-secondary")"
+                                        style="min-width: 75px;">
                                     @(item.IsActive ? "Aktif" : "Pasif")
                                 </button>
                             </td>
-                            <td class="text-end">
-                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Düzenle</a>
-                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Sil</a>
+                            <td class="text-end pe-3">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary" title="Detay">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil-square"></i> Düzenle
+                                </a>
+                                <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-trash"></i> Sil
+                                </a>
                             </td>
                         </tr>
                     }
@@ -48,25 +70,19 @@
     </div>
 </div>
 
-<!-- SORU 1 (AJAX ÖN YÜZ): Sayfa yenilenmeden CategoriesController/ToggleStatus metoduna POST isteği atar -->
-<script>
-    function toggleCategoryStatus(categoryId) {
-        fetch('/Categories/ToggleStatus?id=' + categoryId, {
-            method: 'POST'
-        })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    const btn = document.getElementById('cat-btn-' + categoryId);
-                    btn.textContent = data.statusText;
-                    if (data.isActive) {
-                        btn.classList.remove('btn-secondary');
-                        btn.classList.add('btn-success');
-                    } else {
-                        btn.classList.remove('btn-success');
-                        btn.classList.add('btn-secondary');
+@section Scripts {
+    <script>
+        function toggleCategoryStatus(categoryId) {
+            fetch('/Categories/ToggleStatus?id=' + categoryId, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const btn = document.getElementById('cat-btn-' + categoryId);
+                        btn.textContent = data.statusText;
+                        btn.className = 'btn btn-sm ' + (data.isActive ? 'btn-success' : 'btn-secondary');
+                        showAdminToast('Kategori Güncellendi (AJAX)', `Kategori durumu ${data.statusText} olarak değiştirildi.`, 'info');
                     }
-                }
-            });
-    }
-</script>
+                });
+        }
+    </script>
+}

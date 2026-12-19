@@ -1,0 +1,48 @@
+@model UrunSatisPortali.Models.Order
+@{
+    ViewData["Title"] = "Siparişiniz Alındı!";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 text-center p-4 p-md-5">
+                <div class="mx-auto bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center mb-3" style="width:82px;height:82px;font-size:2.4rem;">
+                    <i class="bi bi-check-lg"></i>
+                </div>
+                <h2 class="fw-bold mb-2">Siparişiniz Başarıyla Oluşturuldu!</h2>
+                <p class="text-muted mb-4">
+                    Siparişiniz SignalR üzerinden gerçek zamanlı olarak hazırlık merkezimize iletildi.
+                </p>
+
+                <div class="bg-light rounded-4 p-4 text-start mb-4">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Sipariş Numarası:</span>
+                        <strong class="font-monospace text-primary">@Model.OrderNumber</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Alıcı:</span>
+                        <strong>@Model.CustomerName</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Ödeme Yöntemi:</span>
+                        <span>@Model.PaymentMethod</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Toplam Tutar:</span>
+                        <strong class="text-success fs-5">@Model.TotalAmount.ToString("C2")</strong>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-primary px-4 fw-semibold">
+                        <i class="bi bi-broadcast me-1"></i> Canlı Sipariş Takibi
+                    </a>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary px-4">
+                        Alışverişe Devam Et
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

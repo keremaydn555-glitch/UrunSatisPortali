@@ -1,0 +1,111 @@
+@model IEnumerable<UrunSatisPortali.Models.Coupon>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "İndirim Kuponu Yönetimi";
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 fw-bold">
+                <i class="bi bi-ticket-perforated-fill text-success me-2"></i>Yeni İndirim Kuponu Oluştur
+            </div>
+            <div class="card-body">
+                <form asp-action="CreateCoupon" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Kupon Kodu</label>
+                        <input type="text" name="Code" class="form-control text-uppercase" placeholder="Örn: YAZ25" required maxlength="40" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">İndirim Oranı (%)</label>
+                        <input type="number" name="DiscountPercent" class="form-control" value="15" min="1" max="90" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Minimum Sepet Tutarı (₺)</label>
+                        <input type="number" step="0.01" name="MinOrderAmount" class="form-control" value="0" min="0" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Son Kullanma Tarihi</label>
+                        <input type="date" name="ExpiryDate" class="form-control" value="@DateTime.Now.AddMonths(3).ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Kampanya Açıklaması</label>
+                        <input type="text" name="Description" class="form-control" placeholder="Örn: Seçili alışverişlerde %15 indirim" />
+                    </div>
+                    <input type="hidden" name="IsActive" value="true" />
+                    <button type="submit" class="btn btn-success w-100 fw-semibold">
+                        <i class="bi bi-plus-lg me-1"></i> Kuponu Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3 fw-bold">Tanımlı İndirim Kuponları</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Kod</th>
+                                <th>Oran</th>
+                                <th>Alt Limit</th>
+                                <th>Bitiş</th>
+                                <th class="text-center">Durum (AJAX)</th>
+                                <th class="text-end pe-3">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var c in Model)
+                            {
+                                <tr>
+                                    <td class="ps-3">
+                                        <span class="badge bg-dark fs-6 font-monospace">@c.Code</span>
+                                        <div class="small text-muted mt-1">@c.Description</div>
+                                    </td>
+                                    <td class="fw-bold text-success">%@c.DiscountPercent</td>
+                                    <td>@(c.MinOrderAmount > 0 ? c.MinOrderAmount.ToString("C2") : "Limitsiz")</td>
+                                    <td class="small text-muted">@c.ExpiryDate.ToString("dd.MM.yyyy")</td>
+                                    <td class="text-center">
+                                        <button type="button" id="cpn-btn-@c.Id" onclick="toggleCoupon(@c.Id)"
+                                                class="btn btn-sm @(c.IsActive ? "btn-success" : "btn-secondary")">
+                                            @(c.IsActive ? "Aktif" : "Pasif")
+                                        </button>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <form asp-action="DeleteCoupon" asp-route-id="@c.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Kuponu silmek istediğinize emin misiniz?')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleCoupon(id) {
+            fetch('/Admin/ToggleCouponStatus?id=' + id, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        const btn = document.getElementById('cpn-btn-' + id);
+                        btn.textContent = data.statusText;
+                        btn.className = 'btn btn-sm ' + (data.isActive ? 'btn-success' : 'btn-secondary');
+                        showAdminToast('Kupon Durumu', `Kupon ${data.statusText} duruma alındı.`, 'info');
+                    }
+                });
+        }
+    </script>
+}

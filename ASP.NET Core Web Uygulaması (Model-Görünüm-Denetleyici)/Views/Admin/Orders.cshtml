@@ -1,0 +1,102 @@
+@model IEnumerable<UrunSatisPortali.Models.Order>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Sipariş Yönetimi";
+    var statuses = new[] { "Beklemede", "Hazırlanıyor", "Kargoya Verildi", "Teslim Edildi", "İptal Edildi" };
+    string? selectedStatus = ViewBag.SelectedStatus as string;
+}
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-action="Orders" class="btn btn-sm @(string.IsNullOrEmpty(selectedStatus) ? "btn-dark" : "btn-outline-dark")">
+        Tümü
+    </a>
+    @foreach (var st in statuses)
+    {
+        <a asp-action="Orders" asp-route-status="@st"
+           class="btn btn-sm @(selectedStatus == st ? "btn-primary" : "btn-outline-secondary")">
+            @st
+        </a>
+    }
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Sipariş No</th>
+                        <th>Alıcı & İletişim</th>
+                        <th>Ödeme & Kupon</th>
+                        <th>Tarih</th>
+                        <th>Toplam</th>
+                        <th style="width: 215px;">Durum Güncelle (AJAX + SignalR)</th>
+                        <th class="text-end pe-3">Detay</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-5">Seçilen filtreye uygun sipariş bulunamadı.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var order in Model)
+                        {
+                            <tr>
+                                <td class="ps-3 fw-bold">
+                                    <a asp-action="OrderDetail" asp-route-id="@order.Id" class="text-decoration-none">@order.OrderNumber</a>
+                                    <div class="small text-muted">@order.OrderItems.Sum(i => i.Quantity) ürün</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@order.CustomerName</div>
+                                    <small class="text-muted">@order.CustomerEmail • @order.ShippingCity</small>
+                                </td>
+                                <td>
+                                    <div class="small">@order.PaymentMethod</div>
+                                    @if (!string.IsNullOrEmpty(order.CouponCode))
+                                    {
+                                        <span class="badge bg-success-subtle text-success border">Kupon: @order.CouponCode</span>
+                                    }
+                                </td>
+                                <td class="small text-muted">@order.OrderDate.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td class="fw-bold text-success">@order.TotalAmount.ToString("C2")</td>
+                                <td>
+                                    <select class="form-select form-select-sm" onchange="changeOrderStatus(@order.Id, this.value)">
+                                        @foreach (var st in statuses)
+                                        {
+                                            <option value="@st" selected="@(order.Status == st)">@st</option>
+                                        }
+                                    </select>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <a asp-action="OrderDetail" asp-route-id="@order.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-file-earmark-text"></i> İncele
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function changeOrderStatus(orderId, status) {
+            fetch(`/Admin/UpdateOrderStatus?id=${orderId}&status=${encodeURIComponent(status)}`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        showAdminToast('Sipariş Durumu & SignalR Bildirimi', data.message, 'success');
+                    } else {
+                        showAdminToast('Hata', data.message, 'danger');
+                    }
+                });
+        }
+    </script>
+}

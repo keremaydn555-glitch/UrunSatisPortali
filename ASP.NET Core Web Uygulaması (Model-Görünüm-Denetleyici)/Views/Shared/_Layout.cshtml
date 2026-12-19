@@ -5,65 +5,216 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Ürün Satış Portalı</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-dark bg-dark border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Ürün Satış Portalı</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Menüyü Aç">
+<body class="d-flex flex-column min-vh-100">
+    <!-- ÜST KAMPANYA ŞERİDİ -->
+    <div class="top-promo-bar py-1">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center">
+            <div>
+                <i class="bi bi-truck text-warning me-1"></i> <strong>1.000 ₺ ve Üzeri Ücretsiz Kargo!</strong>
+                <span class="mx-2 text-white-50">|</span>
+                <span class="d-none d-md-inline">Yeni Üyelere Özel <strong class="text-warning">HOSGELDIN10</strong> Koduyla %10 İndirim</span>
+            </div>
+            <div class="d-flex gap-3">
+                @if (User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("Manager")))
+                {
+                    <a asp-controller="Admin" asp-action="Index" class="text-warning text-decoration-none fw-bold">
+                        <i class="bi bi-speedometer2 me-1"></i>Yönetim Paneline Geç
+                    </a>
+                }
+                <a asp-controller="Order" asp-action="MyOrders" class="text-light text-decoration-none">
+                    <i class="bi bi-box-seam me-1"></i>Sipariş Takibi
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ANA MAĞAZA NAVBAR -->
+    <header class="store-navbar sticky-top shadow-xs">
+        <nav class="navbar navbar-expand-lg py-3">
+            <div class="container gap-3">
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark m-0" asp-controller="Home" asp-action="Index">
+                    <span class="brand-logo-box shadow-sm">
+                        <i class="bi bi-bag-heart-fill fs-5"></i>
+                    </span>
+                    <span>Ürün Satış <span class="text-primary">Portalı</span></span>
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#storeNavbarContent">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-light" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-warning fw-semibold" asp-controller="Admin" asp-action="Index">Yönetim Paneli</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-light" asp-controller="Categories" asp-action="Index">Kategoriler</a>
-                        </li>
-                    </ul>
-                    <ul class="navbar-nav">
+
+                <div class="collapse navbar-collapse justify-content-between gap-3" id="storeNavbarContent">
+                    <!-- CANLI AJAX ARAMA ÇUBUĞU -->
+                    <div class="quick-search-wrapper mx-lg-auto my-2 my-lg-0">
+                        <form asp-controller="Home" asp-action="Index" method="get" class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text"
+                                   id="globalSearchInput"
+                                   name="search"
+                                   autocomplete="off"
+                                   class="form-control bg-light border-start-0"
+                                   placeholder="Ürün, marka veya kategori ara..." />
+                            <button class="btn btn-primary fw-semibold px-3" type="submit">Ara</button>
+                        </form>
+                        <div id="quickSearchDropdown" class="quick-search-dropdown d-none"></div>
+                    </div>
+
+                    <!-- SAĞ KULLANICI, FAVORİ VE SEPET AKSİYONLARI -->
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a asp-controller="Favorite" asp-action="Index" class="btn btn-light border position-relative" title="Favorilerim">
+                            <i class="bi bi-heart text-danger"></i>
+                            <span class="d-none d-xl-inline ms-1">Favorilerim</span>
+                            <span id="navFavBadge" class="badge rounded-pill bg-secondary ms-1">0</span>
+                        </a>
+
+                        <a asp-controller="Cart" asp-action="Index" class="btn btn-outline-primary fw-semibold position-relative">
+                            <i class="bi bi-cart3"></i>
+                            <span class="ms-1">Sepetim</span>
+                            <span id="navCartBadge" class="badge rounded-pill bg-primary ms-1">0</span>
+                        </a>
+
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
-                            <li class="nav-item d-flex align-items-center me-2">
-                                <span class="text-light small">Hoş geldin, <strong>@User.Identity.Name</strong></span>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn btn-sm btn-outline-danger" asp-controller="Account" asp-action="Logout">Çıkış Yap</a>
-                            </li>
+                            <div class="dropdown">
+                                <button class="btn btn-dark dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-person-circle text-warning"></i>
+                                    <span class="text-truncate" style="max-width: 130px;">@User.Identity.Name</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                                    {
+                                        <li>
+                                            <a class="dropdown-item fw-bold text-primary" asp-controller="Admin" asp-action="Index">
+                                                <i class="bi bi-speedometer2 me-2"></i>Yönetim Paneli
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                    }
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                            <i class="bi bi-person-gear me-2"></i>Hesabım & Profilim
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Order" asp-action="MyOrders">
+                                            <i class="bi bi-box-seam me-2"></i>Siparişlerim
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-controller="Favorite" asp-action="Index">
+                                            <i class="bi bi-heart me-2"></i>Favori Ürünlerim
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger fw-semibold" asp-controller="Account" asp-action="Logout">
+                                            <i class="bi bi-box-arrow-right me-2"></i>Çıkış Yap
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
                         }
                         else
                         {
-                            <li class="nav-item">
-                                <a class="btn btn-sm btn-outline-light" asp-controller="Account" asp-action="Login">Yönetici Girişi</a>
-                            </li>
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-dark fw-semibold">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Giriş Yap
+                            </a>
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-warning fw-semibold">
+                                Üye Ol
+                            </a>
                         }
-                    </ul>
+                    </div>
                 </div>
             </div>
         </nav>
     </header>
 
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+    <!-- ANA İÇERİK -->
+    <main role="main" class="flex-grow-1 py-4">
+        <div class="container">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Info"] != null)
+            {
+                <div class="alert alert-info alert-dismissible fade show border-0 shadow-sm" role="alert">
+                    <i class="bi bi-info-circle-fill me-2"></i>@TempData["Info"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+        </div>
 
-    <footer class="border-top footer text-muted mt-5 py-3">
-        <div class="container text-center">
-            &copy; 2026 - Ürün Satış Portalı | İnternet Programcılığı I
+        @RenderBody()
+    </main>
+
+    <!-- TOAST KONTEYNERİ -->
+    <div id="storeToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+
+    <!-- ALT BİLGİ (FOOTER) -->
+    <footer class="store-footer pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center gap-2 text-white fw-bold fs-5 mb-2">
+                        <i class="bi bi-bag-heart-fill text-primary"></i> Ürün Satış Portalı
+                    </div>
+                    <p class="small text-white-50 mb-3">
+                        Yeni nesil güvenli e-ticaret deneyimi. ASP.NET Core MVC, Identity Üyelik ve Rol Yönetimi, Repository Deseni, AJAX ve SignalR gerçek zamanlı bildirim altyapısı ile geliştirilmiştir.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary">256-Bit SSL</span>
+                        <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary">Hızlı Teslimat</span>
+                        <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary">%100 Orijinal</span>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-3">Mağaza</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a asp-controller="Home" asp-action="Index" class="text-white-50 text-decoration-none">Tüm Ürünler</a></li>
+                        <li><a asp-controller="Home" asp-action="Index" asp-route-sortBy="discount" class="text-white-50 text-decoration-none">İndirimdekiler</a></li>
+                        <li><a asp-controller="Home" asp-action="Index" asp-route-sortBy="popular" class="text-white-50 text-decoration-none">Çok İncelenenler</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6 class="text-white fw-bold mb-3">Üyelik & Sipariş</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a asp-controller="Account" asp-action="Profile" class="text-white-50 text-decoration-none">Hesabım</a></li>
+                        <li><a asp-controller="Order" asp-action="MyOrders" class="text-white-50 text-decoration-none">Siparişlerim & Kargo Takip</a></li>
+                        <li><a asp-controller="Favorite" asp-action="Index" class="text-white-50 text-decoration-none">Favori Listem</a></li>
+                        <li><a asp-controller="Cart" asp-action="Index" class="text-white-50 text-decoration-none">Alışveriş Sepetim</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h6 class="text-white fw-bold mb-3">Müşteri Destek</h6>
+                    <div class="small text-white-50 mb-2"><i class="bi bi-telephone me-2 text-warning"></i>0850 555 00 06</div>
+                    <div class="small text-white-50 mb-2"><i class="bi bi-envelope me-2 text-warning"></i>destek@portal.com</div>
+                    <div class="small text-white-50"><i class="bi bi-geo-alt me-2 text-warning"></i>Teknopark E-Ticaret Merkezi</div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 small text-white-50">
+                <span>&copy; 2026 Ürün Satış Portalı — İnternet Programcılığı I Final Projesi</span>
+                <a asp-controller="Home" asp-action="Privacy" class="text-white-50 text-decoration-none">Gizlilik ve Güvenlik Politikası</a>
+            </div>
         </div>
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/signalr/signalr.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

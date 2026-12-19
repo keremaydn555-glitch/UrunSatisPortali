@@ -1,133 +1,150 @@
+﻿using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using UrunSatisPortali.Models;
 using UrunSatisPortali.Repositories;
+using UrunSatisPortali.ViewModels;
 
 namespace UrunSatisPortali.Controllers
 {
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Manager")]
     public class CategoriesController : Controller
     {
-        private readonly IRepository<Category> _categoryRepo;
+        private readonly ICategoryRepository _categoryRepo;
+        private readonly IProductRepository _productRepo;
+        private readonly IMapper _mapper;
 
-        public CategoriesController(IRepository<Category> categoryRepo)
+        public CategoriesController(ICategoryRepository categoryRepo, IProductRepository productRepo, IMapper mapper)
         {
             _categoryRepo = categoryRepo;
+            _productRepo = productRepo;
+            _mapper = mapper;
         }
 
-        // GET: Categories
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
-            return View(_categoryRepo.GetAll());
+            var categories = await _categoryRepo.Query()
+                .Include(c => c.Products)
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.CategoryName)
+                .ToListAsync();
+
+            return View(categories);
         }
 
-        // GET: Categories/Details/5
-        public IActionResult Details(int? id)
+        public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
-            var category = _categoryRepo.GetById(id.Value);
-            if (category == null)
-            {
-                return NotFound();
-            }
+            var category = await _categoryRepo.Query()
+                .Include(c => c.Products)
+                .FirstOrDefaultAsync(c => c.Id == id.Value);
+
+            if (category == null) return NotFound();
 
             return View(category);
         }
 
-        // GET: Categories/Create
         public IActionResult Create()
         {
-            return View();
+            return View(new CategoryFormViewModel { IsActive = true, DisplayOrder = 1, IconClass = "bi-grid" });
         }
 
-        // POST: Categories/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Create([Bind("Id,CategoryName")] Category category)
+        public async Task<IActionResult> Create(CategoryFormViewModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
             {
-                _categoryRepo.Add(category);
-                _categoryRepo.Save();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(category);
-        }
-
-        // GET: Categories/Edit/5
-        public IActionResult Edit(int? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
+                return View(model);
             }
 
-            var category = _categoryRepo.GetById(id.Value);
-            if (category == null)
-            {
-                return NotFound();
-            }
-            return View(category);
-        }
+            // AUTOMAPPER: CategoryFormViewModel -> Category
+            var category = _mapper.Map<Category>(model);
+            if (string.IsNullOrWhiteSpace(category.IconClass)) category.IconClass = "bi-grid";
 
-        // POST: Categories/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Edit(int? id, [Bind("Id,CategoryName")] Category category)
-        {
-            if (id != category.Id)
-            {
-                return NotFound();
-            }
+            await _categoryRepo.AddAsync(category);
+            await _categoryRepo.SaveAsync();
 
-            if (ModelState.IsValid)
-            {
-                _categoryRepo.Update(category);
-                _categoryRepo.Save();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(category);
-        }
-
-        // GET: Categories/Delete/5
-        public IActionResult Delete(int? id)
-        {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var category = _categoryRepo.GetById(id.Value);
-            if (category == null)
-            {
-                return NotFound();
-            }
-
-            return View(category);
-        }
-
-        // POST: Categories/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public IActionResult DeleteConfirmed(int? id)
-        {
-            if (id != null)
-            {
-                _categoryRepo.Delete(id.Value);
-                _categoryRepo.Save();
-            }
+            TempData["Success"] = $"'{category.CategoryName}' kategorisi başarıyla eklendi.";
             return RedirectToAction(nameof(Index));
         }
 
-        // SORU 1 (AJAX BACKEND): Sayfa F5 atılmadan arka planda kategorinin Aktif/Pasif durumunu güncelleyip JSON döndürür
-        [HttpPost]
-        public IActionResult ToggleStatus(int id)
+        public async Task<IActionResult> Edit(int? id)
         {
-            var category = _categoryRepo.GetById(id);
+            if (id == null) return NotFound();
+
+            var category = await _categoryRepo.GetByIdAsync(id.Value);
+            if (category == null) return NotFound();
+
+            // AUTOMAPPER: Category -> CategoryFormViewModel
+            var model = _mapper.Map<CategoryFormViewModel>(category);
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, CategoryFormViewModel model)
+        {
+            if (id != model.Id) return NotFound();
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var category = await _categoryRepo.GetByIdAsync(id);
+            if (category == null) return NotFound();
+
+            // AUTOMAPPER: Formdaki değerleri mevcut Category nesnesine aktar
+            _mapper.Map(model, category);
+            if (string.IsNullOrWhiteSpace(category.IconClass)) category.IconClass = "bi-grid";
+
+            _categoryRepo.Update(category);
+            await _categoryRepo.SaveAsync();
+
+            TempData["Success"] = $"'{category.CategoryName}' kategorisi güncellendi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var category = await _categoryRepo.Query()
+                .Include(c => c.Products)
+                .FirstOrDefaultAsync(c => c.Id == id.Value);
+
+            if (category == null) return NotFound();
+
+            return View(category);
+        }
+
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var hasProducts = await _productRepo.AnyAsync(p => p.CategoryId == id);
+            if (hasProducts)
+            {
+                TempData["Error"] = "Bu kategoriye bağlı ürünler bulunduğu için silinemez. Bunun yerine kategoriyi Pasif duruma alabilirsiniz.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            await _categoryRepo.DeleteAsync(id);
+            await _categoryRepo.SaveAsync();
+
+            TempData["Success"] = "Kategori başarıyla silindi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // AJAX İLE KATEGORİ AKTİF/PASİF DURUM GÜNCELLEME
+        [HttpPost]
+        public async Task<IActionResult> ToggleStatus(int id)
+        {
+            var category = await _categoryRepo.GetByIdAsync(id);
             if (category == null)
             {
                 return Json(new { success = false, message = "Kategori bulunamadı." });
@@ -135,7 +152,7 @@ namespace UrunSatisPortali.Controllers
 
             category.IsActive = !category.IsActive;
             _categoryRepo.Update(category);
-            _categoryRepo.Save();
+            await _categoryRepo.SaveAsync();
 
             return Json(new
             {

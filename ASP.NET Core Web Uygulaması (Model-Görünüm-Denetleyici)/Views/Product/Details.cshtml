@@ -1,0 +1,232 @@
+﻿@model UrunSatisPortali.ViewModels.ProductDetailViewModel
+@{
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+}
+
+<div class="container">
+    <!-- BREADCRUMB -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-decoration-none">Ana Sayfa</a></li>
+            @if (p.Category != null)
+            {
+                <li class="breadcrumb-item">
+                    <a asp-controller="Home" asp-action="Index" asp-route-categoryId="@p.CategoryId" class="text-decoration-none">@p.Category.CategoryName</a>
+                </li>
+            }
+            <li class="breadcrumb-item active" aria-current="page">@p.Name</li>
+        </ol>
+    </nav>
+
+    <!-- ÜRÜN ANA VİTRİN KARTI -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5">
+        <div class="row g-0">
+            <div class="col-lg-6 bg-light border-end d-flex align-items-center justify-content-center p-4 position-relative" style="min-height: 380px;">
+                <img src="@(string.IsNullOrEmpty(p.ImageUrl) ? "/images/products/macbook-pro.jpg" : p.ImageUrl)"
+                     alt="@p.Name"
+                     class="img-fluid rounded-3"
+                     style="max-height: 360px; object-fit: contain;" />
+
+                @if (p.DiscountPercentage > 0)
+                {
+                    <span class="badge bg-danger fs-6 position-absolute top-0 start-0 m-3">%@p.DiscountPercentage İndirim</span>
+                }
+            </div>
+
+            <div class="col-lg-6 p-4 p-xl-5 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-primary-subtle text-primary px-3 py-2">@(p.Brand ?? "Seçkin Marka")</span>
+                    <small class="text-muted">SKU: @(p.SKU ?? $"USP-{p.Id}") • <i class="bi bi-eye"></i> @p.ViewCount görüntülenme</small>
+                </div>
+
+                <h2 class="fw-bold mb-2">@p.Name</h2>
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="text-warning">
+                        @for (int i = 1; i <= 5; i++)
+                        {
+                            <i class="bi @(i <= Math.Round(p.AverageRating) ? "bi-star-fill" : "bi-star")"></i>
+                        }
+                    </div>
+                    <span class="small text-muted">
+                        @(p.ApprovedReviewCount > 0 ? $"{p.AverageRating} / 5 ({p.ApprovedReviewCount} Değerlendirme)" : "İlk değerlendirmeyi siz yapın")
+                    </span>
+                </div>
+
+                <div class="bg-light rounded-3 p-3 mb-3">
+                    @if (p.OldPrice.HasValue && p.OldPrice > p.Price)
+                    {
+                        <div class="text-muted text-decoration-line-through">@p.OldPrice.Value.ToString("C2")</div>
+                    }
+                    <div class="display-6 fw-bold text-success">@p.Price.ToString("C2")</div>
+                    <small class="text-muted"><i class="bi bi-truck text-primary me-1"></i>1.000 ₺ üzeri ücretsiz kargo avantajı</small>
+                </div>
+
+                <p class="text-secondary mb-4">
+                    @(string.IsNullOrEmpty(p.Description) ? p.ShortDescription : p.Description)
+                </p>
+
+                @if (p.Stock > 0)
+                {
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                        <div class="input-group" style="width: 135px;">
+                            <button class="btn btn-outline-secondary" type="button" onclick="stepDetailQty(-1)">-</button>
+                            <input type="number" id="detailQtyInput" class="form-control text-center fw-bold" value="1" min="1" max="@p.Stock" />
+                            <button class="btn btn-outline-secondary" type="button" onclick="stepDetailQty(1)">+</button>
+                        </div>
+
+                        <button type="button"
+                                onclick="addToCartAjax(@p.Id, parseInt(document.getElementById('detailQtyInput').value || '1'), this)"
+                                class="btn btn-primary btn-lg flex-grow-1 fw-bold">
+                            <i class="bi bi-cart-plus me-2"></i> Sepete Ekle
+                        </button>
+
+                        <button type="button"
+                                onclick="toggleFavoriteAjax(@p.Id, this)"
+                                class="btn btn-lg btn-outline-danger @(Model.IsFavorite ? "active" : "")"
+                                title="Favorilere Ekle">
+                            <i class="bi @(Model.IsFavorite ? "bi-heart-fill" : "bi-heart")"></i>
+                        </button>
+                    </div>
+                    <div class="small text-success fw-semibold mb-3">
+                        <i class="bi bi-check-circle-fill me-1"></i>Stokta mevcut (@p.Stock adet) — Aynı gün kargoya hazır!
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-secondary">Bu ürünün stoğu geçici olarak tükenmiştir.</div>
+                }
+
+                <div class="row g-2 pt-3 border-top mt-auto text-center small text-muted">
+                    <div class="col-4"><i class="bi bi-patch-check-fill text-primary d-block fs-5"></i>2 Yıl Resmi Garanti</div>
+                    <div class="col-4"><i class="bi bi-arrow-counterclockwise text-primary d-block fs-5"></i>14 Gün Kolay İade</div>
+                    <div class="col-4"><i class="bi bi-credit-card-2-front-fill text-primary d-block fs-5"></i>Güvenli Ödeme</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MÜŞTERİ YORUMLARI VE DEĞERLENDİRME EKLEME -->
+    <div class="row g-4 mb-5">
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white py-3 fw-bold">
+                    <i class="bi bi-pencil-square text-primary me-2"></i>Ürünü Değerlendir
+                </div>
+                <div class="card-body">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form asp-action="AddReview" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ProductId" value="@p.Id" />
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Puanınız</label>
+                                <select name="Rating" class="form-select">
+                                    <option value="5">⭐⭐⭐⭐⭐ (5 - Mükemmel)</option>
+                                    <option value="4">⭐⭐⭐⭐ (4 - Çok İyi)</option>
+                                    <option value="3">⭐⭐⭐ (3 - Orta)</option>
+                                    <option value="2">⭐⭐ (2 - Geliştirilmeli)</option>
+                                    <option value="1">⭐ (1 - Yetersiz)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Yorumunuz</label>
+                                <textarea name="Comment" class="form-control" rows="3" required minlength="5" maxlength="600" placeholder="Ürün hakkındaki deneyiminizi paylaşın..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-dark w-100 fw-semibold">
+                                <i class="bi bi-send me-1"></i> Değerlendirmeyi Gönder
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="text-center py-3">
+                            <i class="bi bi-person-lock fs-2 text-muted d-block mb-2"></i>
+                            <p class="small text-muted mb-3">Bu ürüne puan ve yorum eklemek için üye girişi yapmalısınız.</p>
+                            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="/Product/Details/@p.Id" class="btn btn-outline-primary btn-sm px-4">
+                                Giriş Yap
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-white py-3 fw-bold">
+                    <i class="bi bi-chat-left-quote-fill text-warning me-2"></i>Müşteri Yorumları (@Model.Reviews.Count)
+                </div>
+                <div class="card-body">
+                    @if (!Model.Reviews.Any())
+                    {
+                        <div class="text-center text-muted py-4">Henüz bu ürün için değerlendirme yazılmamış.</div>
+                    }
+                    else
+                    {
+                        @foreach (var rev in Model.Reviews)
+                        {
+                            <div class="border-bottom pb-3 mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong>@rev.UserFullName</strong>
+                                    <small class="text-muted">@rev.CreatedDate.ToString("dd.MM.yyyy")</small>
+                                </div>
+                                <div class="text-warning small mb-1">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="bi @(i <= rev.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                    }
+                                </div>
+                                <p class="small text-secondary mb-0">@rev.Comment</p>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BENZER ÜRÜNLER -->
+    @if (Model.RelatedProducts.Any())
+    {
+        <h5 class="fw-bold mb-3">Benzer Ürünler</h5>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+            @foreach (var rel in Model.RelatedProducts)
+            {
+                <div class="col">
+                    <div class="product-card h-100 d-flex flex-column shadow-xs">
+                        <div class="product-img-wrap" style="height: 170px;">
+                            <a asp-action="Details" asp-route-id="@rel.Id">
+                                <img src="@(rel.ImageUrl ?? "/images/products/macbook-pro.jpg")" alt="@rel.Name" />
+                            </a>
+                        </div>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <a asp-action="Details" asp-route-id="@rel.Id" class="fw-bold text-dark text-decoration-none mb-2">@rel.Name</a>
+                            <div class="mt-auto d-flex justify-content-between align-items-center">
+                                <span class="fw-bold text-success">@rel.Price.ToString("C2")</span>
+                                <a asp-action="Details" asp-route-id="@rel.Id" class="btn btn-sm btn-outline-primary">İncele</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function stepDetailQty(delta) {
+            const inp = document.getElementById('detailQtyInput');
+            const max = parseInt(inp.max) || 99;
+            let next = (parseInt(inp.value) || 1) + delta;
+            if (next < 1) next = 1;
+            if (next > max) next = max;
+            inp.value = next;
+        }
+    </script>
+}
