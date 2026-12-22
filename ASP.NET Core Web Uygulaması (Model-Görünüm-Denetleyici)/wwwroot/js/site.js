@@ -68,6 +68,12 @@ function addToCartAjax(productId, quantity = 1, btnEl = null) {
 
 // AJAX İLE FAVORİLERE EKLE / ÇIKAR
 function toggleFavoriteAjax(productId, btnEl) {
+    if (btnEl && btnEl.dataset.busy === '1') return;
+    if (btnEl) {
+        btnEl.dataset.busy = '1';
+        btnEl.disabled = true;
+    }
+
     fetch(`/Favorite/Toggle?productId=${productId}`, { method: 'POST' })
         .then(r => {
             if (r.redirected && r.url.includes('/Account/Login')) {
@@ -95,7 +101,13 @@ function toggleFavoriteAjax(productId, btnEl) {
                 showStoreToast('Favorilerim', data.message, data.isFavorite ? 'danger' : 'secondary');
             }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+            if (btnEl) {
+                btnEl.dataset.busy = '0';
+                btnEl.disabled = false;
+            }
+        });
 }
 
 // KUPON KODU KOPYALAMA

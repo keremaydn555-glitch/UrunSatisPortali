@@ -11,12 +11,20 @@ namespace UrunSatisPortali.Controllers
     public class FavoriteController : Controller
     {
         private readonly IFavoriteRepository _favoriteRepo;
+        private readonly IProductRepository _productRepo;
         private readonly UserManager<AppUser> _userManager;
+        private readonly SignInManager<AppUser> _signInManager;
 
-        public FavoriteController(IFavoriteRepository favoriteRepo, UserManager<AppUser> userManager)
+        public FavoriteController(
+            IFavoriteRepository favoriteRepo,
+            IProductRepository productRepo,
+            UserManager<AppUser> userManager,
+            SignInManager<AppUser> signInManager)
         {
             _favoriteRepo = favoriteRepo;
+            _productRepo = productRepo;
             _userManager = userManager;
+            _signInManager = signInManager;
         }
 
         [HttpGet]
@@ -39,13 +47,19 @@ namespace UrunSatisPortali.Controllers
         [HttpPost]
         public async Task<IActionResult> Toggle(int productId)
         {
-            var userId = _userManager.GetUserId(User);
-            if (string.IsNullOrEmpty(userId))
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null)
             {
-                return Json(new { success = false, requireLogin = true, message = "Favorilere eklemek için giriş yapmalısınız." });
+                await _signInManager.SignOutAsync();
+                return Json(new { success = false, requireLogin = true, message = "Oturumunuzun süresi dolmuş, lütfen tekrar giriş yapınız." });
             }
 
-            var existing = await _favoriteRepo.FirstOrDefaultAsync(f => f.AppUserId == userId && f.ProductId == productId);
+            if (!await _productRepo.AnyAsync(p => p.Id == productId))
+            {
+                return Json(new { success = false, message = "Ürün bulunamadı." });
+            }
+
+            var existing = await _favoriteRepo.FirstOrDefaultAsync(f => f.AppUserId == user.Id && f.ProductId == productId);
             bool isFavorite;
 
             if (existing != null)
@@ -57,15 +71,23 @@ namespace UrunSatisPortali.Controllers
             {
                 await _favoriteRepo.AddAsync(new Favorite
                 {
-                    AppUserId = userId,
+                    AppUserId = user.Id,
                     ProductId = productId,
                     CreatedDate = DateTime.Now
                 });
                 isFavorite = true;
             }
 
-            await _favoriteRepo.SaveAsync();
-            var count = await _favoriteRepo.CountAsync(f => f.AppUserId == userId);
+            try
+            {
+                await _favoriteRepo.SaveAsync();
+            }
+            catch (DbUpdateException)
+            {
+                isFavorite = await _favoriteRepo.IsFavoriteAsync(user.Id, productId);
+            }
+
+            var count = await _favoriteRepo.CountAsync(f => f.AppUserId == user.Id);
 
             return Json(new
             {
