@@ -210,7 +210,7 @@
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="badge bg-danger" id="lowstock-badge-@p.Id">Stok: @p.Stock</span>
                                     <button type="button" class="btn btn-sm btn-outline-success" onclick="quickRefillStock(@p.Id)">
-                                        +10 Ekle (AJAX)
+                                        +10 Ekle
                                     </button>
                                 </div>
                             </li>
@@ -267,7 +267,7 @@
                     if (data.success) {
                         badge.textContent = 'Stok: ' + data.stock;
                         badge.className = 'badge bg-success';
-                        showAdminToast('Stok Güncellendi (AJAX)', data.message, 'success');
+                        showAdminToast('Stok Güncellendi', data.message, 'success');
                     }
                 });
         }

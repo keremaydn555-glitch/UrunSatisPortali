@@ -35,9 +35,9 @@
                         <th class="ps-3">Ürün</th>
                         <th>Kategori</th>
                         <th>Fiyat</th>
-                        <th style="width: 165px;">Hızlı Stok (AJAX)</th>
+                        <th style="width: 165px;">Hızlı Stok</th>
                         <th class="text-center">Vitrin</th>
-                        <th class="text-center">Durum (AJAX)</th>
+                        <th class="text-center">Durum</th>
                         <th class="text-end pe-3">İşlemler</th>
                     </tr>
                 </thead>
@@ -143,7 +143,7 @@
                 .then(r => r.json())
                 .then(data => {
                     if (data.success) {
-                        showAdminToast('Stok Kaydedildi (AJAX)', data.message, 'success');
+                        showAdminToast('Stok Kaydedildi', data.message, 'success');
                     } else {
                         showAdminToast('Hata', data.message, 'danger');
                     }
